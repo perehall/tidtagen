@@ -1,5 +1,5 @@
 {
-  "name": "slk-tidtagning",
+  "name": "tidtagen",
   "version": "1.0.0",
   "private": true,
   "description": "Tidtagning för SLK Oxelösunds träningstävlingar, med automatisk arkivering i Google Kalkyl",

@@ -1,6 +1,6 @@
-# SLK Tidtagning – fristående app
+# Tidtagen – fristående app från SLK Oxelösund
 
-Tidtagning för träningstävlingarna på Jogersö. Resultaten sparas automatiskt i ert eget Google-kalkylark (SLK Resultatarkiv) när alla är i mål. Ingen del av systemet beror på Claude eller Anthropic.
+Tidtagen är tidtagningen för träningstävlingarna på Jogersö. Resultaten sparas automatiskt i ert eget Google-kalkylark (SLK Resultatarkiv) när alla är i mål. Ingen del av systemet beror på Claude eller Anthropic.
 
 Innehåll:
 - index.html, sw.js, manifest.webmanifest, icon*.png/svg: själva appen (en vanlig webbplats, fungerar offline)

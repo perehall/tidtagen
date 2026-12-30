@@ -1,6 +1,6 @@
 // Gör att appen startar och fungerar utan uppkoppling efter första besöket.
 // Höj VERSION när ni har bytt ut index.html, så hämtar telefonerna den nya filen.
-const VERSION = 'slk-tid-1';
+const VERSION = 'tidtagen-2';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

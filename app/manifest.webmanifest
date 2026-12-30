@@ -1,6 +1,6 @@
 {
-  "name": "SLK Tidtagning",
-  "short_name": "SLK Tid",
+  "name": "Tidtagen",
+  "short_name": "Tidtagen",
   "description": "Tidtagning för SLK:s träningstävlingar på Jogersö",
   "lang": "sv",
   "start_url": "./",

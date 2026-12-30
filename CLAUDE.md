@@ -1,6 +1,6 @@
-# SLK Tidtagning
+# Tidtagen
 
-Tidtagningsapp för SLK Oxelösunds öppna träningstävlingar (triathlon, senare swimrun) på Jogersö, onsdagar. En tidtagare, masstart, namn istället för nummerlappar, 10-15 deltagare.
+Tidtagen är en tidtagningsapp för SLK Oxelösunds öppna träningstävlingar (triathlon, senare swimrun) på Jogersö, onsdagar. En tidtagare, masstart, namn istället för nummerlappar, 10-15 deltagare.
 
 ## Regler
 - Svenska i allt användarvänt (gränssnitt, README, commit-meddelanden får vara på svenska). Rätt svensk terminologi, inga onödiga anglicismer.
