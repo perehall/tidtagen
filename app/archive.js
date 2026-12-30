@@ -5,7 +5,7 @@ const ARCHIVE_CONFIG_KEY = 'tidtagen-archive-v1';
 const ARCHIVE_QUEUE_KEY = 'tidtagen-archive-queue-v1';
 const ARCHIVE_TIMEOUT = 20000;
 
-function createArchive({ onChange, onSaved }) {
+function createArchive({ onChange, onSaved, onLocked }) {
   let busy = false, error = '';
 
   function read(key, fallback) {
@@ -21,6 +21,8 @@ function createArchive({ onChange, onSaved }) {
 
   // The sheet answered but refused, so the network is not to blame.
   class Rejected extends Error {}
+  // The race has been corrected by hand in the sheet. Sending it again will never help.
+  class Locked extends Rejected {}
 
   async function post(cfg, body) {
     const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), ARCHIVE_TIMEOUT);
@@ -28,6 +30,7 @@ function createArchive({ onChange, onSaved }) {
       // Without a Content-Type this is text/plain, which Apps Script accepts without a CORS preflight.
       const res = await fetch(cfg.url, { method: 'POST', body: JSON.stringify({ token: cfg.token, ...body }), signal: ctl.signal });
       const answer = await res.json();
+      if (answer && answer.locked) throw new Locked(answer.error);
       if (!answer || !answer.ok) throw new Rejected((answer && answer.error) || 'Arkivet svarade inte som väntat.');
       return answer;
     } finally { clearTimeout(timer); }
@@ -53,6 +56,7 @@ function createArchive({ onChange, onSaved }) {
         setQueue(queue().filter(x => !same(x, item)));
         onSaved(item.id, answer.added);
       } catch (e) {
+        if (e instanceof Locked) { setQueue(queue().filter(x => !same(x, item))); onLocked(e.message); continue; }
         error = explain(e);
         if (!(e instanceof Rejected)) break;
         refused.push(item); // a refused race must not block the others

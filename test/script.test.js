@@ -5,17 +5,22 @@ const grid=Array.from({length:1502},()=>Array(26).fill(''));
 grid[1][3]='Namn';
 function range(r,c,nr,nc){nr=nr||1;nc=nc||1;return{
   getValues:()=>{const o=[];for(let i=0;i<nr;i++)o.push(grid[r+i].slice(c-1,c-1+nc));return o},
+  getDisplayValues:()=>range(r,c,nr,nc).getValues().map(row=>row.map((v,j)=>display(v,c+j))),
+  getSheet:()=>sheet,getColumn:()=>c,getRow:()=>r,getLastRow:()=>r+nr-1,
   setValues:v=>{v.forEach((row,i)=>row.forEach((x,j)=>{grid[r+i][c-1+j]=x}));return range(r,c,nr,nc)},
   setValue:v=>{grid[r][c-1]=v;return range(r,c,nr,nc)},
   clearContent:()=>{for(let i=0;i<nr;i++)for(let j=0;j<nc;j++)grid[r+i][c-1+j]='';return range(r,c,nr,nc)},
   setNumberFormat:()=>range(r,c,nr,nc)}}
-const sheet={getRange:range};
+// dates and times are stored as numbers and shown as text, as in the real sheet
+const hms=v=>{const s=Math.round(v*86400),p=n=>String(n).padStart(2,'0');return Math.floor(s/3600)+':'+p(Math.floor(s%3600/60))+':'+p(s%60)};
+const display=(v,col)=>typeof v!=='number'?String(v):col===1?new Date((v-25569)*86400000).toISOString().slice(0,10):col>=5&&col<=10?hms(v):String(v);
+const sheet={getRange:range,getName:()=>'Resultat'};
 const g={SpreadsheetApp:{getActive:()=>({getName:()=>'SLK Resultatarkiv',getSheetByName:n=>n==='Resultat'?sheet:null}),flush(){}},
  LockService:{getScriptLock:()=>({waitLock(){},releaseLock(){}})},
  ContentService:{createTextOutput:t=>({t,setMimeType(){return this}}),MimeType:{JSON:1}}};
 let key=null;
 const PropertiesService={getScriptProperties:()=>({getProperty:n=>n==='ACCESS_KEY'?key:null})};
-const f=new Function('PropertiesService','SpreadsheetApp','LockService','ContentService',src+';return{doPost}')(PropertiesService,g.SpreadsheetApp,g.LockService,g.ContentService);
+const f=new Function('PropertiesService','SpreadsheetApp','LockService','ContentService',src+';return{doPost,doGet,onEdit}')(PropertiesService,g.SpreadsheetApp,g.LockService,g.ContentService);
 const post=o=>JSON.parse(f.doPost({postData:{contents:JSON.stringify(o)}}).t);
 const R=(d,dist,pl,n,s,t1,c,t2,l,tot,st)=>[d,dist,pl,n,s,t1,c,t2,l,tot,st];
 const rows1=[R('2027-06-09','Supersprint','1','Anna','0:05:30','','0:15:00','','0:10:20','0:30:50','Mål'),R('2027-06-09','Sprint','','Eva','0:08:20','','','','','','DNF')];
@@ -56,3 +61,32 @@ assert.strictEqual(grid[2][3],'Anna');
 key='changed';
 assert.strictEqual(post({token:'secret',test:true}).ok,false);
 assert.strictEqual(post({token:'changed',test:true}).ok,true);
+
+// ---- Public results
+key='secret';grid.forEach((r,i)=>{if(i>1)r.fill('')});
+const race=[R('2027-06-09','Sprint','1','Anna','0:05:00','','0:15:00','','0:10:00','0:30:00','Mål'),
+ R('2027-06-09','Sprint','2','Bo','0:05:00','','0:16:00','','0:10:00','0:31:00','Mål'),
+ R('2027-06-09','Sprint','','Eva','0:05:00','','','','','','DNF')];
+post({token:'secret',id:'7',rows:race});
+grid[2][12]=13;
+let pub=JSON.parse(f.doGet().t);
+assert.strictEqual(pub.ok,true);assert.strictEqual(pub.unreadable,0);
+assert.deepStrictEqual(pub.results[0],{date:'2027-06-09',distance:'Sprint',place:1,name:'Anna',splits:['0:05:00','','0:15:00','','0:10:00'],total:'0:30:00',status:'Mål',points:13});
+assert.deepStrictEqual([pub.results.length,pub.results[2].place,pub.results[2].total],[3,null,'']);
+assert.ok(!f.doGet().t.includes('secret'),'the key is never returned');
+
+// ---- Corrections by hand
+const edit=(row,col,v)=>{grid[row][col-1]=v;f.onEdit({range:range(row,col)})};
+edit(3,10,(29*60)/86400);                       // Bo's total corrected to 0:29:00
+assert.deepStrictEqual([grid[2][2],grid[3][2],grid[4][2]],[2,1,''],'places follow the corrected time');
+assert.deepStrictEqual([grid[2][23],grid[3][23]],['7','7 rättad']);
+edit(3,10,(28*60)/86400);assert.strictEqual(grid[3][23],'7 rättad','marked only once');
+let refused=post({token:'secret',id:'7',rows:race});
+assert.deepStrictEqual([refused.ok,refused.locked],[false,true]);
+assert.strictEqual(display(grid[3][9],10),'0:28:00','the correction is kept');
+edit(4,11,'Mål');assert.strictEqual(grid[4][2],'','no place without a total time');
+edit(2,10,(28*60)/86400);assert.deepStrictEqual([grid[2][2],grid[3][2]],[2,1],'equal times keep their order');
+grid[3][23]='7';grid[2][23]='7';grid[4][23]='7'; // removing the mark allows the app to overwrite again
+assert.strictEqual(post({token:'secret',id:'7',rows:race}).ok,true);
+edit(1,3,'Placering');assert.strictEqual(grid[2][23],'7','editing the heading marks nothing');
+grid[3][0]='9 juni';pub=JSON.parse(f.doGet().t);assert.deepStrictEqual([pub.results.length,pub.unreadable],[2,1]);

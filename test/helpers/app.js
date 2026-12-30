@@ -3,16 +3,18 @@ const fs = require('fs'), path = require('path');
 const { JSDOM } = require('jsdom');
 const APP = path.join(__dirname, '..', '..', 'app');
 
-function openApp(saved = {}) {
+function openApp(saved = {}, { page = 'index.html', hash = '', setup = () => {}, files = {} } = {}) {
+  const dir = path.dirname(path.join(APP, page));
   let offset = 0;
-  const html = fs.readFileSync(path.join(APP, 'index.html'), 'utf8')
-    .replace(/<script src="(.+?)"><\/script>/g, (_, file) => '<script>' + fs.readFileSync(path.join(APP, file), 'utf8') + '</script>');
+  const html = fs.readFileSync(path.join(APP, page), 'utf8')
+    .replace(/<script src="(.+?)"><\/script>/g, (_, file) => '<script>' + (files[file] || fs.readFileSync(path.join(dir, file), 'utf8')) + '</script>');
   const dom = new JSDOM(html, {
-    runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://club.example/',
+    runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://club.example/' + page.replace('index.html', '') + hash,
     beforeParse(w) {
       const now = w.Date.now;
       w.Date.now = () => now() + offset;
       w.scrollTo = () => {};
+      setup(w);
       Object.entries(saved).forEach(([k, v]) => w.localStorage.setItem(k, JSON.stringify(v)));
     },
   });

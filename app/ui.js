@@ -341,7 +341,9 @@ function renderResults() {
 function copyPost() {
   if (!summary(S).fin.length) { toast('Ingen är i mål än'); return; }
   const date = new Date(S.start).toLocaleDateString('sv-SE', { day: 'numeric', month: 'long' });
-  copyOut(shareText(S, date), 'Inlägget är kopierat');
+  // The public results page lives next to the app and shows what has been archived.
+  const link = new URL('resultat/#' + isoDate(S.start), location.href);
+  copyOut(shareText(S, date) + (archive.isConnected() ? '\n\nAlla resultat: ' + link : ''), 'Inlägget är kopierat');
 }
 function copyRows() {
   const a = toArchive(S);
@@ -366,6 +368,7 @@ const archive = createArchive({
     if (String(S.start) === id) { S.arch = { id, at: Date.now(), n: added }; save(); }
     toast('Sparad i arkivet');
   },
+  onLocked: toast,
 });
 function saveToArchive() {
   if (!archive.isConnected()) { openArchiveSettings(); return; }

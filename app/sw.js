@@ -1,7 +1,7 @@
 // Lets the app start and work offline after the first visit.
 // Bump VERSION on every change to the app files. Phones then switch all files at once.
 const PREFIX = 'tidtagen-';
-const VERSION = PREFIX + '3';
+const VERSION = PREFIX + '4';
 const FILES = ['./', 'index.html', 'style.css', 'logic.js', 'archive.js', 'effects.js', 'icons.js', 'ui.js',
   'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 

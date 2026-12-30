@@ -12,9 +12,58 @@ const FIRST_ROW = 2;              // row 1 holds the headings
 const LAST_FORMULA_ROW = 1501;    // the formulas in columns L to W end at this row
 const ID_COLUMN = 24;             // column X: which race the row belongs to
 const MAX_ROWS = 200;
+const EDITED = ' rättad';         // added to the race id of rows edited by hand
 
+// Public: everything returned here is shown on the results page.
 function doGet() {
-  return respond({ ok: true, service: 'SLK Resultatarkiv', file: SpreadsheetApp.getActive().getName() });
+  const sheet = SpreadsheetApp.getActive().getSheetByName(SHEET_NAME);
+  if (!sheet) return respond({ ok: false, error: 'Fliken ' + SHEET_NAME + ' saknas i Kalkylen.' });
+  // Display values, because times and dates otherwise arrive as Date objects in the script's time zone.
+  const rows = sheet.getRange(FIRST_ROW, 1, LAST_FORMULA_ROW - FIRST_ROW + 1, 13).getDisplayValues().filter(r => r[3].trim());
+  const valid = rows.filter(r => /^\d{4}-\d{2}-\d{2}$/.test(r[0]));
+  return respond({ ok: true, service: 'SLK Resultatarkiv', unreadable: rows.length - valid.length, results: valid.map(publicRow) });
+}
+function publicRow(r) {
+  return {
+    date: r[0], distance: r[1].trim(), place: Number(r[2]) || null, name: r[3].trim(),
+    splits: r.slice(4, 9), total: r[9], status: r[10], points: Number(r[12].replace(',', '.')) || 0,
+  };
+}
+
+// Runs by itself when someone edits the spreadsheet by hand (not when the app saves).
+function onEdit(e) {
+  const sheet = e.range.getSheet(), column = e.range.getColumn();
+  if (sheet.getName() !== SHEET_NAME || column > 11) return;
+  const first = Math.max(e.range.getRow(), FIRST_ROW), last = Math.min(e.range.getLastRow(), LAST_FORMULA_ROW);
+  if (last < first) return;
+  markEdited(sheet, first, last);
+  updatePlaces(sheet);
+}
+// A marked race is never overwritten by the app. Removing the mark in the ID column allows it again.
+function markEdited(sheet, first, last) {
+  const range = sheet.getRange(first, ID_COLUMN, last - first + 1, 1);
+  range.setValues(range.getDisplayValues().map(([id]) => [id && !id.endsWith(EDITED) ? id + EDITED : id]));
+}
+// Places follow the total time per date and distance, so that a corrected time also corrects the points.
+function updatePlaces(sheet) {
+  const rows = sheet.getRange(FIRST_ROW, 1, LAST_FORMULA_ROW - FIRST_ROW + 1, 11).getDisplayValues();
+  const groups = {};
+  rows.forEach((r, i) => {
+    const m = /^(\d+):(\d{2}):(\d{2})$/.exec(r[9]);
+    if (!r[3].trim()) return;
+    const key = r[0] + '|' + r[1].trim();
+    groups[key] = groups[key] || [];
+    groups[key].push({ i, old: r[2], seconds: r[10] === 'Mål' && m ? +m[1] * 3600 + +m[2] * 60 + +m[3] : null });
+  });
+  Object.keys(groups).forEach(key => {
+    const finished = groups[key].filter(x => x.seconds != null);
+    // The app ranks on fractions of a second that the sheet does not have, so equal times keep their order.
+    finished.sort((a, b) => a.seconds - b.seconds || (Number(a.old) || Infinity) - (Number(b.old) || Infinity) || a.i - b.i);
+    groups[key].forEach(x => {
+      const place = x.seconds == null ? '' : finished.indexOf(x) + 1;
+      if (String(place) !== x.old) sheet.getRange(FIRST_ROW + x.i, 3).setValue(place);
+    });
+  });
 }
 
 function doPost(e) {
@@ -42,6 +91,9 @@ function doPost(e) {
     const count = LAST_FORMULA_ROW - FIRST_ROW + 1;
     const names = sheet.getRange(FIRST_ROW, 4, count, 1).getValues();
     const ids = sheet.getRange(FIRST_ROW, ID_COLUMN, count, 1).getValues();
+    if (ids.some(([v]) => String(v) === id + EDITED)) {
+      return respond({ ok: false, locked: true, error: 'Tävlingen är rättad i Kalkylen och skrivs inte över.' });
+    }
     const oldRows = [];
     let start = FIRST_ROW; // first free row after the last name from any other race
     for (let i = 0; i < count; i++) {

@@ -159,7 +159,9 @@ function buildRows(state, distId) {
       const v = evTime(state, x.n, leg.point);
       return v == null ? null : v - state.start;
     });
-    const sp = t.map((v, i) => (i === 0 ? v : v != null && t[i - 1] != null ? v - t[i - 1] : null));
+    // Splits are taken between the whole seconds shown at each checkpoint, so that they add up to the total.
+    const shown = t.map(v => (v == null ? null : Math.floor(v / 1000) * 1000));
+    const sp = shown.map((v, i) => (i === 0 ? v : v != null && shown[i - 1] != null ? v - shown[i - 1] : null));
     const prog = nextIdx(state, x.n);
     return { name: x.n, t, sp, prog, total: prog === course.length ? t[prog - 1] : null, dnf: !!dnfOf(state, x.n) };
   });

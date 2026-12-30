@@ -1,0 +1,99 @@
+// The public results page. The address decides the view: #2027-06-09, #cup, #cup-2027, #rekord or empty (latest race).
+const CACHE_KEY = 'tidtagen-results-v1';
+let data = null;
+
+const $ = id => document.getElementById(id);
+function el(tag, cls, ...children) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  e.append(...children);
+  return e;
+}
+function longDate(date) {
+  return new Date(date + 'T12:00:00').toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+function shortDate(date) {
+  return new Date(date + 'T12:00:00').toLocaleDateString('sv-SE', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+function link(text, hash, on) {
+  const a = el('a', 'chip' + (on ? ' on' : ''), text);
+  a.href = '#' + hash;
+  if (on) a.setAttribute('aria-current', 'page');
+  return a;
+}
+function table(head, rows) {
+  const line = (tag, cells) => el('tr', null, ...cells.map(c => el(tag, null, String(c))));
+  return el('div', 'tblwrap', el('table', 'tbl', el('thead', null, line('th', head)), el('tbody', null, ...rows.map(r => line('td', r)))));
+}
+
+// ---- Views
+function raceView(date) {
+  const dates = raceDates(data.results), box = el('div', null, el('h2', null, longDate(date)));
+  race(data.results, date).forEach(({ distance, rows }) => {
+    const finished = rows.filter(r => r.place), transitions = rows.some(r => r.splits[1] || r.splits[3]);
+    const podium = [1, 0, 2].filter(i => finished[i]).map(i => el('div', 'pcol p' + (i + 1),
+      el('div', 'pname', finished[i].name), el('div', 'ptime', finished[i].total), el('div', 'pbar', String(finished[i].place))));
+    const head = transitions ? ['Sim', 'T1', 'Cykel', 'T2', 'Löp'] : ['Sim+T1', 'Cykel+T2', 'Löp'];
+    box.append(el('div', 'dhead', distance));
+    if (podium.length) box.append(el('div', 'podium', ...podium));
+    box.append(table(['Plac', 'Namn', 'Totalt', ...head],
+      rows.map(r => [r.place || (r.status === 'DNF' ? 'DNF' : ''), r.name, r.total, ...(transitions ? r.splits : [r.splits[0], r.splits[2], r.splits[4]])])));
+  });
+  if (dates.length > 1) box.append(el('h2', null, 'Alla tävlingar'), el('div', 'pick', ...dates.map(d => link(shortDate(d), d, d === date))));
+  return box;
+}
+function cupView(year) {
+  const all = years(data.results), box = el('div', null, el('h2', null, 'Cupställning ' + year));
+  if (all.length > 1) box.append(el('div', 'pick', ...all.map(y => link(String(y), 'cup-' + y, y === year))));
+  box.append(table(['Plac', 'Namn', 'Poäng', 'Starter', 'Segrar', 'Tvåa', 'Trea'],
+    standings(data.results, year).map((p, i) => [i + 1, p.name, p.points, p.starts, p.wins, p.seconds, p.thirds])),
+  el('p', 'hint', 'Alla som startar får poäng, även den som bryter. De tre första på varje distans får extra poäng.'));
+  return box;
+}
+function recordsView() {
+  const box = el('div');
+  distances(data.results).forEach(distance => {
+    const r = records(data.results, distance);
+    if (!r.total.length) return;
+    box.append(el('h2', null, distance), table(['Plac', 'Namn', 'Totalt', 'Datum'], r.total.map((b, i) => [i + 1, b.name, b.time, shortDate(b.date)])));
+    r.legs.filter(leg => leg.best.length).forEach(leg => box.append(el('div', 'dhead', leg.name),
+      table(['Plac', 'Namn', 'Tid', 'Datum'], leg.best.map((b, i) => [i + 1, b.name, b.time + (b.withTransition ? ' *' : ''), shortDate(b.date)]))));
+  });
+  box.append(el('p', 'hint', 'Bästa tid per person. * Växlingen ingår i tiden.'));
+  return box;
+}
+
+function render() {
+  if (!data) return;
+  const hash = location.hash.slice(1), dates = raceDates(data.results), all = years(data.results);
+  const view = hash === 'rekord' ? 'records' : /^cup/.test(hash) ? 'cup' : 'race';
+  document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.view === view));
+  if (!dates.length) { $('content').replaceChildren(el('p', 'sub', 'Inga resultat ännu. De visas här efter första tävlingen.')); return; }
+  const year = Number(hash.slice(4));
+  $('content').replaceChildren(view === 'records' ? recordsView()
+    : view === 'cup' ? cupView(all.includes(year) ? year : all[0])
+      : raceView(dates.includes(hash) ? hash : dates[0]));
+}
+
+// ---- Loading: show the last fetched results at once and replace them when the answer arrives
+function status(text) {
+  $('status').textContent = text;
+  $('status').hidden = !text;
+}
+async function load() {
+  if (!RESULTS_URL) { status('Sidan är inte kopplad till resultatarkivet än.'); return; }
+  try { data = JSON.parse(localStorage.getItem(CACHE_KEY)); } catch (e) { /* no stored results */ }
+  render();
+  try {
+    const answer = await (await fetch(RESULTS_URL)).json();
+    if (!answer.ok || !Array.isArray(answer.results)) throw new Error('unexpected answer');
+    data = answer;
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify(answer)); } catch (e) { /* works without storage */ }
+    status(answer.unreadable ? answer.unreadable + ' rader i arkivet har ett datum som inte går att läsa och visas inte.' : '');
+    render();
+  } catch (e) {
+    status(data ? 'Kunde inte hämta nya resultat. Här visas de senast hämtade.' : 'Kunde inte hämta resultaten. Ladda om sidan om en stund.');
+  }
+}
+window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
+load();

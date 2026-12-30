@@ -4,6 +4,7 @@ Tidtagen är tidtagningen för träningstävlingarna på Jogersö. Resultaten sp
 
 Innehåll:
 - app/: själva appen (en vanlig webbplats utan byggsteg, fungerar offline)
+- app/resultat/: den publika resultatsidan
 - archive-script/Code.gs: litet skript som tar emot resultaten och lägger dem i kalkylarket
 
 ## Engångsinstallation (ca 10 minuter)
@@ -13,7 +14,7 @@ Innehåll:
 2. Meny: Tillägg > Apps Script.
 3. Ersätt innehållet med texten i archive-script/Code.gs.
 4. Spara. Öppna Projektinställningar (kugghjulet) och välj Lägg till skriptegenskap längst ned. Egenskapen ska heta `ACCESS_KEY` och värdet är er arkivnyckel: minst 20 slumpade tecken, gärna från en lösenordshanterare. Skriv aldrig nyckeln i själva koden, för den följer med om någon kopierar kalkylarket.
-5. Gå tillbaka till redigeraren. Välj Distribuera > Ny distribution > typ Webbapp.
+5. Gå tillbaka till redigeraren. Välj Implementera > Ny implementering > typ Webbapp.
    - Kör som: Jag
    - Vem har åtkomst: Alla
 6. Godkänn behörigheterna och kopiera webbappens URL (slutar på /exec).
@@ -33,9 +34,21 @@ Adressen måste börja med https.
 ## Fler tidtagare
 Skicka appens adress, skriptets adress och arkivnyckeln privat, aldrig i Facebookgruppen. Tidtagaren gör sedan steg 3 på sin telefon. Det behövs varken Google-konto eller åtkomst till kalkylarket. En pågående tävling finns bara på telefonen där den startades.
 
-Slutar någon, eller försvinner en telefon: ändra värdet på `ACCESS_KEY` under Projektinställningar och ge den nya nyckeln till dem som är kvar. Den gamla slutar gälla direkt, ingen ny distribution behövs.
+Slutar någon, eller försvinner en telefon: ändra värdet på `ACCESS_KEY` under Projektinställningar och ge den nya nyckeln till dem som är kvar. Den gamla slutar gälla direkt, ingen ny implementering behövs.
 
 Alla som får redigera kalkylarket kan också läsa nyckeln. Ge därför bara läsbehörighet till andra.
+
+## Publik resultatsida
+Sidan ligger på appens adress följt av `resultat/` och visar tävlingar, cupställning och rekord direkt från kalkylarket. Kalkylarket behöver inte delas. Skriptets adress står i app/resultat/config.js.
+
+Sidan är öppen för alla. Berätta för deltagarna att namn och tider publiceras, och töm raderna för den som inte vill vara med. Sökmotorer ombeds att inte visa sidan.
+
+## Rätta resultat
+Styrelsen rättar direkt i fliken Resultat, och sidan visar ändringen vid nästa omladdning.
+- Ändras en totaltid eller status räknas Plac och poäng om av sig själva. Delsträckorna räknas inte om.
+- Skriv tider som timmar:minuter:sekunder, till exempel 0:58:12.
+- Rättade rader märks med "rättad" i kolumn X. Då kan appen inte skriva över tävlingen. Ta bort ordet på alla rader i tävlingen om appen ska få spara igen.
+- Töm celler i kolumn A till K i stället för att ta bort hela rader. Formlerna i L till W måste vara kvar.
 
 ## Så fungerar det på onsdagen
 Starta, tidta som vanligt. När sista deltagaren är i mål sparas resultatet i arkivet av sig självt. Saknas nät hamnar det i en kö och skickas när telefonen är uppkopplad igen. Knappen Spara i arkivet kan tryckas igen: samma tävling skrivs över, aldrig dubbelt.
@@ -44,7 +57,7 @@ Dela länken till kalkylarket i Facebookgruppen: Dela > Alla med länken > Läsa
 
 ## Underhåll
 - Ändrar du appfilerna: höj `VERSION` i sw.js så att telefonerna hämtar den nya versionen.
-- Ändrar du Code.gs: Distribuera > Hantera distributioner > redigera > Ny version (URL:en är densamma).
+- Ändrar du Code.gs: spara och välj Implementera > Hantera implementeringar > pennan > Version: Ny version > Implementera (URL:en är densamma).
 - Kalkylarket rymmer 1500 resultatrader. Starta ett nytt ark när det är fullt.
 - Flytta gärna ägandet av kalkylarket till klubbens konto (slk.triathlon) så att det inte hänger på en person.
 - Resultat finns också som CSV-nedladdning i appen om arkivet skulle krångla.

@@ -15,8 +15,9 @@ Tidtagen är en tidtagningsapp för SLK Oxelösunds öppna träningstävlingar (
   - `archive.js`: sändning till Apps Script. Nyckel `tidtagen-archive-v1` (url, token, auto), kö `tidtagen-archive-queue-v1`. POST text/plain JSON, omförsök vid online-händelse och var 30:e sekund. Idempotent per tävlings-id (starttid).
   - `effects.js` (ljud, vibration, konfetti), `icons.js` (SVG), `style.css`.
   - `ui.js`: allt gränssnitt. Tävlingen ligger i `S` (localStorage `tidtagen-race-v1`), skärmens tillfälliga val i `view`. Ändra `S` och anropa `commit()`, som sparar och ritar om.
+- `app/resultat/`: publik resultatsida (egen sida, inte offline-cachad). `config.js` har skriptets adress, `results-logic.js` ren logik, `results.js` vyerna (`#datum`, `#cup-år`, `#rekord`). Återanvänder `../style.css`. Kalkylarket är källan, sidan räknar inte om placering eller poäng.
 - `app/sw.js`: offline-cache. Filerna hämtas bara ur den egna versionen, så höj `VERSION` vid varje ändring i appfilerna, annars får telefonerna aldrig uppdateringen. Nya filer ska in i `FILES` (testas).
-- `archive-script/Code.gs`: Apps Script bundet till kalkylarket SLK Resultatarkiv. Delad nyckel i skriptegenskapen `ACCESS_KEY`, aldrig i koden: den som kopierar kalkylarket får med sig koden men inte egenskaperna. Rader 2-1501, id i kolumn X.
+- `archive-script/Code.gs`: Apps Script bundet till kalkylarket SLK Resultatarkiv. Delad nyckel i skriptegenskapen `ACCESS_KEY`, aldrig i koden: den som kopierar kalkylarket får med sig koden men inte egenskaperna. Rader 2-1501, id i kolumn X. `doGet` är publik och driver resultatsidan: lämna aldrig ut mer än det som ska synas där. `onEdit` räknar om placeringar när någon rättar för hand och märker id:t med ` rättad`, så att appen inte skriver över.
 - `archive-script/build_archive.py`: openpyxl-generator för arkivets flikar (Topplistor, Resultat, Regler). Endast klassiska formler (COUNTIFS, SUMIFS, LARGE, INDEX/MATCH), inte QUERY/UNIQUE/FILTER, för att de inte klarar xlsx-import.
 - Cup: 10 poäng för start (inkl. DNF), +3/+2/+1 för plats 1/2/3 per distans.
 
@@ -27,4 +28,4 @@ Tidtagen är en tidtagningsapp för SLK Oxelösunds öppna träningstävlingar (
 Riktig Apps Script-distribution, installation på riktig telefon, offlinekö ute vid banan, ljud/vibration.
 
 ## Idéer framåt
-Swimrun-version (lag), vågstart per distans, delat läsläge för resultat.
+Swimrun-version (lag), vågstart per distans, liveresultat på resultatsidan (appen skickar mellantider under loppet, utan att tidtagningen väntar på nätet).

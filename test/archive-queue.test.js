@@ -9,14 +9,14 @@ w.fetch = async (url, opt) => {
   const b = JSON.parse(opt.body);
   sent.push(b.id);
   if (b.id === 'old') w.localStorage.setItem('tidtagen-archive-queue-v1', JSON.stringify([...queue(), { id: 'new', rows: [[3]] }]));
-  return { json: async () => (b.id === 'refused' ? { ok: false, error: 'Refused.' } : { ok: true, added: 1, file: 'Sheet' }) };
+  return { json: async () => (b.id === 'refused' ? { ok: false, error: 'Refused.' } : b.id === 'locked' ? { ok: false, locked: true, error: 'Locked.' } : { ok: true, added: 1, file: 'Sheet' }) };
 };
 (async () => {
-  w.localStorage.setItem('tidtagen-archive-queue-v1', JSON.stringify([{ id: 'refused', rows: [[1]] }, { id: 'old', rows: [[2]] }]));
+  w.localStorage.setItem('tidtagen-archive-queue-v1', JSON.stringify([{ id: 'refused', rows: [[1]] }, { id: 'locked', rows: [[4]] }, { id: 'old', rows: [[2]] }]));
   w.dispatchEvent(new w.Event('online'));
   await sleep(50);
-  assert.deepStrictEqual(sent, ['refused', 'old', 'new'], 'anything queued while sending is sent too');
-  assert.deepStrictEqual(queue().map(x => x.id), ['refused']);
+  assert.deepStrictEqual(sent, ['refused', 'locked', 'old', 'new'], 'anything queued while sending is sent too');
+  assert.deepStrictEqual(queue().map(x => x.id), ['refused'], 'a race corrected in the sheet leaves the queue');
   assert.match($('archivestatus').textContent, /Refused\./);
 
   $('archivesettings').click();
