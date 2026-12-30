@@ -2,9 +2,9 @@
   "name": "tidtagen",
   "version": "1.0.0",
   "private": true,
-  "description": "Tidtagning för SLK Oxelösunds träningstävlingar, med automatisk arkivering i Google Kalkyl",
+  "description": "Race timing for SLK Oxelösund training races, with automatic archiving to Google Sheets",
   "scripts": {
-    "test": "for f in test/*.test.js; do echo \"== $f\"; node \"$f\" || exit 1; done"
+    "test": "node --test test/*.test.js"
   },
   "devDependencies": { "jsdom": "^24.0.0" }
 }

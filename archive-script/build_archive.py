@@ -18,7 +18,7 @@ sub = Font(name=F, size=12, bold=True, color=NAVY)
 TIME = '[h]:mm:ss'
 
 wb = Workbook()
-# ---------- Resultat
+# ---------- Resultat (results)
 ws = wb.active; ws.title = 'Resultat'
 heads = ['Datum','Distans','Plac','Namn','Sim','T1','Cykel','T2','Löp','Totalt','Status']
 ws.append(heads)
@@ -50,8 +50,8 @@ if sample:
             rows=[]
             for n in pool:
                 f = {'Anna Berg':0.95,'Erik Lund':1.0,'Maja Holm':1.08,'Olle Nyström':1.15,'Sara Ek':1.02,'Johan Aronsson':1.1,'Lisa Sand':1.2}[n]
-                sim=int(k*330*f*random.uniform(.96,1.04)); t1=int(60*random.uniform(.9,1.2)); bike=int(k*900*f*random.uniform(.96,1.04)); t2=int(45*random.uniform(.9,1.2)); run=int(k*620*f*random.uniform(.96,1.04))
-                rows.append([n,sim,t1,bike,t2,run,sim+t1+bike+t2+run])
+                swim=int(k*330*f*random.uniform(.96,1.04)); t1=int(60*random.uniform(.9,1.2)); bike=int(k*900*f*random.uniform(.96,1.04)); t2=int(45*random.uniform(.9,1.2)); run=int(k*620*f*random.uniform(.96,1.04))
+                rows.append([n,swim,t1,bike,t2,run,swim+t1+bike+t2+run])
             dnf = (di==2 and dist=='Sprint')
             rows.sort(key=lambda x:x[-1])
             for i,x in enumerate(rows):
@@ -64,7 +64,7 @@ if sample:
                 r+=1
 
 
-# hjälpkolumner L:S (formler förifyllda)
+# helper columns L:W (prefilled formulas)
 Yc = 'Topplistor!$B$3'; Dc = 'Topplistor!$B$4'
 hh = ['År','Poäng','Cup-nyckel','Totalt-nyckel','Sim-nyckel','Cykel-nyckel','Löp-nyckel','Rekord-nyckel','Totalt (tid)','Sim (tid)','Cykel (tid)','Löp (tid)']
 for i,h in enumerate(hh):
@@ -97,7 +97,7 @@ ws.column_dimensions.group('L','W', outline_level=1, hidden=False)
 ws['Y1'] = 'Kolumn L till W räknas ut automatiskt och används av Topplistor. Klistra bara in i kolumn A till K.'
 ws['Y1'].font = Font(name=F, size=9, italic=True, color='595959')
 
-# ---------- Regler
+# ---------- Regler (rules)
 rg = wb.create_sheet('Regler')
 rg['A1'] = 'Regler och inmatning'; rg['A1'].font = title
 rg['A3'] = 'Cup-poäng'; rg['A3'].font = sub
@@ -127,7 +127,7 @@ for r in list(range(4,8))+list(range(10,16)):
 rg['C4'].font = Font(name=F, size=9, color='595959')
 rg.column_dimensions['A'].width = 44; rg.column_dimensions['B'].width = 9; rg.column_dimensions['C'].width = 80
 
-# ---------- Topplistor
+# ---------- Topplistor (leaderboards)
 tp = wb.create_sheet('Topplistor', 0)
 tp.sheet_view.showGridLines = False
 tp['A1'] = 'SLK Triathlon & Swimrun'; tp['A1'].font = title

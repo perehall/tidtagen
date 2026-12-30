@@ -4,20 +4,24 @@ Tidtagen är en tidtagningsapp för SLK Oxelösunds öppna träningstävlingar (
 
 ## Regler
 - Svenska i allt användarvänt (gränssnitt, README, commit-meddelanden får vara på svenska). Rätt svensk terminologi, inga onödiga anglicismer.
+- Engelska i all kod: filnamn, variabler, kommentarer, testtexter och interna värden. Undantag är det användaren ser, även felmeddelanden från `Code.gs` samt kalkylarkets flikar och rubriker.
 - Inga emojis och inga hashtags, heller inte i genererad delningstext.
 - Appen ska förbli fristående: inga beroenden till Claude/Anthropic, inga externa tjänster utöver klubbens eget Google Kalkyl via Apps Script. Inga CDN-beroenden, allt offline.
 - Enkelhet först. Gränssnittet följer iOS-känsla, stora tryckytor, en tidtagare med en hand.
 
 ## Arkitektur
-- `app/index.html`: hela appen i en fil. Tillstånd i localStorage (`slk-tid-triathlon-v1`). Ren logik i `<script id="logic">` (buildRows, toTable, summary, shareText, toCSV, toArchive), UI i `<script id="ui">`.
-- Arkivmodul i appen: nyckel `slk-arkiv-v1` (url, token, auto), kö `slk-arkiv-ko-v1`. POST text/plain JSON till Apps Script, kö med omförsök (online-händelse och var 30:e sekund). Idempotent per tävlings-id (start-tid).
-- `app/sw.js`: offline-cache. Höj `VERSION` vid varje ändring i appfilerna, annars får telefonerna inte uppdateringen.
-- `arkiv-skript/Code.gs`: Apps Script bundet till kalkylarket SLK Resultatarkiv. Delad nyckel `NYCKEL` (aldrig i git i skarpt läge, committa bara platshållaren `byt-mig`). Rader 2-1501, id i kolumn X.
-- `arkiv-skript/bygg_arkiv.py`: openpyxl-generator för arkivets flikar (Topplistor, Resultat, Regler). Endast klassiska formler (COUNTIFS, SUMIFS, LARGE, INDEX/MATCH), inte QUERY/UNIQUE/FILTER, för att de inte klarar xlsx-import.
+- Appen är vanliga statiska filer i `app/` utan byggsteg eller moduler. Skripten laddas i ordning från `index.html` och delar globala namn.
+  - `logic.js`: ren logik utan DOM (tillstånd, registrering, resultat, export). Tillståndets fält är beskrivna överst. Benen definieras i `COURSE_BASIC`/`COURSE_FULL`. Testas direkt med `require`.
+  - `archive.js`: sändning till Apps Script. Nyckel `tidtagen-archive-v1` (url, token, auto), kö `tidtagen-archive-queue-v1`. POST text/plain JSON, omförsök vid online-händelse och var 30:e sekund. Idempotent per tävlings-id (starttid).
+  - `effects.js` (ljud, vibration, konfetti), `icons.js` (SVG), `style.css`.
+  - `ui.js`: allt gränssnitt. Tävlingen ligger i `S` (localStorage `tidtagen-race-v1`), skärmens tillfälliga val i `view`. Ändra `S` och anropa `commit()`, som sparar och ritar om.
+- `app/sw.js`: offline-cache. Filerna hämtas bara ur den egna versionen, så höj `VERSION` vid varje ändring i appfilerna, annars får telefonerna aldrig uppdateringen. Nya filer ska in i `FILES` (testas).
+- `archive-script/Code.gs`: Apps Script bundet till kalkylarket SLK Resultatarkiv. Delad nyckel `ACCESS_KEY` (aldrig i git i skarpt läge, committa bara platshållaren `change-me`). Rader 2-1501, id i kolumn X.
+- `archive-script/build_archive.py`: openpyxl-generator för arkivets flikar (Topplistor, Resultat, Regler). Endast klassiska formler (COUNTIFS, SUMIFS, LARGE, INDEX/MATCH), inte QUERY/UNIQUE/FILTER, för att de inte klarar xlsx-import.
 - Cup: 10 poäng för start (inkl. DNF), +3/+2/+1 för plats 1/2/3 per distans.
 
 ## Test
-`npm install && npm test` (jsdom och en Apps Script-mock, ingen nätverksåtkomst). Alla tester ska vara gröna före push; Pages-workflowen kör dem och publicerar `app/`.
+`npm install && npm test` (Nodes testkörare, jsdom och en Apps Script-mock, ingen nätverksåtkomst). UI-testerna startar appen via `test/helpers/app.js`; spola klockan med `forward(ms)` i stället för att vänta. Alla tester ska vara gröna före push; Pages-workflowen kör dem och publicerar `app/`.
 
 ## Ej verifierat än
 Riktig Apps Script-distribution, installation på riktig telefon, offlinekö ute vid banan, ljud/vibration.

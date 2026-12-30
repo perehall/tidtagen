@@ -3,16 +3,16 @@
 Tidtagen är tidtagningen för träningstävlingarna på Jogersö. Resultaten sparas automatiskt i ert eget Google-kalkylark (SLK Resultatarkiv) när alla är i mål. Ingen del av systemet beror på Claude eller Anthropic.
 
 Innehåll:
-- index.html, sw.js, manifest.webmanifest, icon*.png/svg: själva appen (en vanlig webbplats, fungerar offline)
-- arkiv-skript/Code.gs: litet skript som tar emot resultaten och lägger dem i kalkylarket
+- app/: själva appen (en vanlig webbplats utan byggsteg, fungerar offline)
+- archive-script/Code.gs: litet skript som tar emot resultaten och lägger dem i kalkylarket
 
 ## Engångsinstallation (ca 10 minuter)
 
 ### 1. Arkivet (Google Kalkyl)
 1. Öppna kalkylarket SLK Resultatarkiv.
 2. Meny: Tillägg > Apps Script.
-3. Ersätt innehållet med texten i arkiv-skript/Code.gs.
-4. Ändra raden `const NYCKEL='byt-mig'` till ett eget lösenord (det är arkivnyckeln).
+3. Ersätt innehållet med texten i archive-script/Code.gs.
+4. Ändra raden `const ACCESS_KEY = 'change-me'` till ett eget lösenord (det är arkivnyckeln).
 5. Spara. Välj Distribuera > Ny distribution > typ Webbapp.
    - Kör som: Jag
    - Vem har åtkomst: Alla
@@ -20,15 +20,15 @@ Innehåll:
 
 ### 2. Lägg appen på nätet
 Appen är några statiska filer. Valfri statisk webbhost fungerar:
-- Netlify Drop (app.netlify.com/drop): dra in hela mappen (utan arkiv-skript om du vill).
-- eller GitHub Pages: ladda upp filerna i en repo och slå på Pages.
+- Netlify Drop (app.netlify.com/drop): dra in mappen app.
+- eller GitHub Pages: lägg projektet i ett repo och välj GitHub Actions under Settings > Pages. Varje push till main testas och publiceras.
 Adressen måste börja med https.
 
 ### 3. Koppla appen till arkivet
-1. Öppna adressen på telefonen. Tryck på Arkivinställningar.
-2. Klistra in URL:en från steg 1 och arkivnyckeln.
-3. Tryck Testa anslutningen. Det ska stå Ansluten till "SLK Resultatarkiv". Tryck Spara.
-4. Lägg appen på hemskärmen (iPhone: Dela > Lägg till på hemskärmen. Android: menyn > Installera app).
+1. Öppna adressen på telefonen och lägg appen på hemskärmen (iPhone: Dela > Lägg till på hemskärmen. Android: menyn > Installera app).
+2. Öppna appen från hemskärmen, välj Resultat och tryck på Arkivinställningar. Gör det i den ordningen: på iPhone har hemskärmsappen egen lagring.
+3. Klistra in URL:en från steg 1 och arkivnyckeln.
+4. Tryck Testa anslutningen. Det ska stå Ansluten till "SLK Resultatarkiv". Tryck Spara.
 
 ## Så fungerar det på onsdagen
 Starta, tidta som vanligt. När sista deltagaren är i mål sparas resultatet i arkivet av sig självt. Saknas nät hamnar det i en kö och skickas när telefonen är uppkopplad igen. Knappen Spara i arkivet kan tryckas igen: samma tävling skrivs över, aldrig dubbelt.
