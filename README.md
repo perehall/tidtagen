@@ -12,8 +12,8 @@ Innehåll:
 1. Öppna kalkylarket SLK Resultatarkiv.
 2. Meny: Tillägg > Apps Script.
 3. Ersätt innehållet med texten i archive-script/Code.gs.
-4. Ändra raden `const ACCESS_KEY = 'change-me'` till ett eget lösenord (det är arkivnyckeln).
-5. Spara. Välj Distribuera > Ny distribution > typ Webbapp.
+4. Spara. Öppna Projektinställningar (kugghjulet) och välj Lägg till skriptegenskap längst ned. Egenskapen ska heta `ACCESS_KEY` och värdet är er arkivnyckel: minst 20 slumpade tecken, gärna från en lösenordshanterare. Skriv aldrig nyckeln i själva koden, för den följer med om någon kopierar kalkylarket.
+5. Gå tillbaka till redigeraren. Välj Distribuera > Ny distribution > typ Webbapp.
    - Kör som: Jag
    - Vem har åtkomst: Alla
 6. Godkänn behörigheterna och kopiera webbappens URL (slutar på /exec).
@@ -29,6 +29,13 @@ Adressen måste börja med https.
 2. Öppna appen från hemskärmen, välj Resultat och tryck på Arkivinställningar. Gör det i den ordningen: på iPhone har hemskärmsappen egen lagring.
 3. Klistra in URL:en från steg 1 och arkivnyckeln.
 4. Tryck Testa anslutningen. Det ska stå Ansluten till "SLK Resultatarkiv". Tryck Spara.
+
+## Fler tidtagare
+Skicka appens adress, skriptets adress och arkivnyckeln privat, aldrig i Facebookgruppen. Tidtagaren gör sedan steg 3 på sin telefon. Det behövs varken Google-konto eller åtkomst till kalkylarket. En pågående tävling finns bara på telefonen där den startades.
+
+Slutar någon, eller försvinner en telefon: ändra värdet på `ACCESS_KEY` under Projektinställningar och ge den nya nyckeln till dem som är kvar. Den gamla slutar gälla direkt, ingen ny distribution behövs.
+
+Alla som får redigera kalkylarket kan också läsa nyckeln. Ge därför bara läsbehörighet till andra.
 
 ## Så fungerar det på onsdagen
 Starta, tidta som vanligt. När sista deltagaren är i mål sparas resultatet i arkivet av sig självt. Saknas nät hamnar det i en kö och skickas när telefonen är uppkopplad igen. Knappen Spara i arkivet kan tryckas igen: samma tävling skrivs över, aldrig dubbelt.

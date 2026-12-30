@@ -16,7 +16,7 @@ Tidtagen är en tidtagningsapp för SLK Oxelösunds öppna träningstävlingar (
   - `effects.js` (ljud, vibration, konfetti), `icons.js` (SVG), `style.css`.
   - `ui.js`: allt gränssnitt. Tävlingen ligger i `S` (localStorage `tidtagen-race-v1`), skärmens tillfälliga val i `view`. Ändra `S` och anropa `commit()`, som sparar och ritar om.
 - `app/sw.js`: offline-cache. Filerna hämtas bara ur den egna versionen, så höj `VERSION` vid varje ändring i appfilerna, annars får telefonerna aldrig uppdateringen. Nya filer ska in i `FILES` (testas).
-- `archive-script/Code.gs`: Apps Script bundet till kalkylarket SLK Resultatarkiv. Delad nyckel `ACCESS_KEY` (aldrig i git i skarpt läge, committa bara platshållaren `change-me`). Rader 2-1501, id i kolumn X.
+- `archive-script/Code.gs`: Apps Script bundet till kalkylarket SLK Resultatarkiv. Delad nyckel i skriptegenskapen `ACCESS_KEY`, aldrig i koden: den som kopierar kalkylarket får med sig koden men inte egenskaperna. Rader 2-1501, id i kolumn X.
 - `archive-script/build_archive.py`: openpyxl-generator för arkivets flikar (Topplistor, Resultat, Regler). Endast klassiska formler (COUNTIFS, SUMIFS, LARGE, INDEX/MATCH), inte QUERY/UNIQUE/FILTER, för att de inte klarar xlsx-import.
 - Cup: 10 poäng för start (inkl. DNF), +3/+2/+1 för plats 1/2/3 per distans.
 

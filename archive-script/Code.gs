@@ -3,10 +3,10 @@
  * Resultat sheet. The spreadsheet recalculates the leaderboards by itself.
  *
  * Installation: see README.md, section 1.
- * Change ACCESS_KEY to a value of your own before publishing the script.
+ * The access key is stored in the script property ACCESS_KEY, never in this file: anyone who
+ * copies the spreadsheet also gets a copy of the code, but not of the script properties.
  * Error messages are shown in the app, so they are in Swedish.
  */
-const ACCESS_KEY = 'change-me';   // enter the same value in the app under Arkivinställningar
 const SHEET_NAME = 'Resultat';
 const FIRST_ROW = 2;              // row 1 holds the headings
 const LAST_FORMULA_ROW = 1501;    // the formulas in columns L to W end at this row
@@ -22,7 +22,9 @@ function doPost(e) {
   try {
     lock.waitLock(20000);
     const d = JSON.parse(e.postData.contents);
-    if (!ACCESS_KEY || d.token !== ACCESS_KEY) return respond({ ok: false, error: 'Fel arkivnyckel.' });
+    const key = accessKey();
+    if (!key) return respond({ ok: false, error: 'Arkivnyckel saknas. Lägg till skriptegenskapen ACCESS_KEY i Apps Script.' });
+    if (d.token !== key) return respond({ ok: false, error: 'Fel arkivnyckel.' });
     const ss = SpreadsheetApp.getActive();
     const sheet = ss.getSheetByName(SHEET_NAME);
     if (!sheet) return respond({ ok: false, error: 'Fliken ' + SHEET_NAME + ' saknas i Kalkylen.' });
@@ -64,6 +66,11 @@ function doPost(e) {
   } finally {
     try { lock.releaseLock(); } catch (x) { /* no lock to release */ }
   }
+}
+
+// Read on every request, so a new key takes effect without publishing a new version.
+function accessKey() {
+  return (PropertiesService.getScriptProperties().getProperty('ACCESS_KEY') || '').trim();
 }
 
 // [date, distance, place, name, swim, t1, bike, t2, run, total, status]
