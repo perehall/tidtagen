@@ -15,9 +15,10 @@ function range(r,c,nr,nc){nr=nr||1;nc=nc||1;return{
 const hms=v=>{const s=Math.round(v*86400),p=n=>String(n).padStart(2,'0');return Math.floor(s/3600)+':'+p(Math.floor(s%3600/60))+':'+p(s%60)};
 const display=(v,col)=>typeof v!=='number'?String(v):col===1?new Date((v-25569)*86400000).toISOString().slice(0,10):col>=5&&col<=10?hms(v):String(v);
 const sheet={getRange:range,getName:()=>'Resultat'};
-const g={SpreadsheetApp:{getActive:()=>({getName:()=>'SLK Resultatarkiv',getSheetByName:n=>n==='Resultat'?sheet:null}),flush(){}},
+const g={SpreadsheetApp:{getActive:()=>({getName:()=>'SLK Resultatarkiv',getSheetByName:n=>n==='Resultat'?sheet:n==='Klubbmästare'?championSheet:null}),flush(){}},
  LockService:{getScriptLock:()=>({waitLock(){},releaseLock(){}})},
  ContentService:{createTextOutput:t=>({t,setMimeType(){return this}}),MimeType:{JSON:1}}};
+let championSheet=null;
 let key=null;
 const PropertiesService={getScriptProperties:()=>({getProperty:n=>n==='ACCESS_KEY'?key:null})};
 const f=new Function('PropertiesService','SpreadsheetApp','LockService','ContentService',src+';return{doPost,doGet,onEdit}')(PropertiesService,g.SpreadsheetApp,g.LockService,g.ContentService);
@@ -73,6 +74,11 @@ let pub=JSON.parse(f.doGet().t);
 assert.strictEqual(pub.ok,true);assert.strictEqual(pub.unreadable,0);
 assert.deepStrictEqual(pub.results[0],{date:'2027-06-09',distance:'Sprint',place:1,name:'Anna',splits:['0:05:00','','0:15:00','','0:10:00'],total:'0:30:00',status:'Mål',points:13});
 assert.deepStrictEqual([pub.results.length,pub.results[2].place,pub.results[2].total],[3,null,'']);
+assert.deepStrictEqual(pub.champions,[],'the champions sheet is optional');
+const list=[['2027','Sprint','Dam',' Anna ','0:30:00'],['','','','',''],['2027','Olympisk','','','']];
+championSheet={getLastRow:()=>1+list.length,getRange:(r,c,nr,nc)=>({getDisplayValues:()=>list.slice(r-2,r-2+nr).map(x=>x.slice(c-1,c-1+nc))})};
+assert.deepStrictEqual(JSON.parse(f.doGet().t).champions,[{year:2027,distance:'Sprint',category:'Dam',name:'Anna',time:'0:30:00'}]);
+championSheet={getLastRow:()=>1};assert.deepStrictEqual(JSON.parse(f.doGet().t).champions,[],'only headings');
 assert.ok(!f.doGet().t.includes('secret'),'the key is never returned');
 
 // ---- Corrections by hand

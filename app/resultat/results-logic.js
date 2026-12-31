@@ -40,6 +40,13 @@ function standings(results, year, distance) {
   });
   return [...people.values()].sort((a, b) => b.points - a.points || b.wins - a.wins || b.starts - a.starts);
 }
+const cupYears = results => years(results.filter(r => CUP_DISTANCES.includes(r.distance)));
+// Club champions per year, newest first, with the distances in a fixed order.
+function championYears(champions) {
+  const order = [...CUP_DISTANCES, 'Olympisk'], rank = c => (order.indexOf(c.distance) + 1) || order.length + 1;
+  return unique(champions.map(c => c.year)).sort((a, b) => b - a)
+    .map(year => ({ year, rows: champions.filter(c => c.year === year).sort((a, b) => rank(a) - rank(b)) }));
+}
 // Best time per person among finishers. Of two equal times the older one counts.
 function bestTimes(results, distance, timeOf, limit) {
   const best = new Map();
@@ -60,4 +67,4 @@ function records(results, distance) {
   };
 }
 
-if (typeof module !== 'undefined') module.exports = { CUP_DISTANCES, seconds, raceDates, years, distances, race, standings, records };
+if (typeof module !== 'undefined') module.exports = { CUP_DISTANCES, seconds, raceDates, years, distances, race, standings, cupYears, championYears, records };

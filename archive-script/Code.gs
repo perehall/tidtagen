@@ -8,6 +8,7 @@
  * Error messages are shown in the app, so they are in Swedish.
  */
 const SHEET_NAME = 'Resultat';
+const CHAMPIONS_SHEET = 'Klubbmästare'; // columns: year, distance, class, name, time. Filled in by hand
 const FIRST_ROW = 2;              // row 1 holds the headings
 const LAST_FORMULA_ROW = 1501;    // the formulas in columns L to W end at this row
 const ID_COLUMN = 24;             // column X: which race the row belongs to
@@ -21,7 +22,15 @@ function doGet() {
   // Display values, because times and dates otherwise arrive as Date objects in the script's time zone.
   const rows = sheet.getRange(FIRST_ROW, 1, LAST_FORMULA_ROW - FIRST_ROW + 1, 13).getDisplayValues().filter(r => r[3].trim());
   const valid = rows.filter(r => /^\d{4}-\d{2}-\d{2}$/.test(r[0]));
-  return respond({ ok: true, service: 'SLK Resultatarkiv', unreadable: rows.length - valid.length, results: valid.map(publicRow) });
+  return respond({ ok: true, service: 'SLK Resultatarkiv', unreadable: rows.length - valid.length, results: valid.map(publicRow), champions: readChampions() });
+}
+// The sheet is optional. Rows without a year or a name are skipped.
+function readChampions() {
+  const sheet = SpreadsheetApp.getActive().getSheetByName(CHAMPIONS_SHEET);
+  if (!sheet || sheet.getLastRow() < 2) return [];
+  return sheet.getRange(2, 1, sheet.getLastRow() - 1, 5).getDisplayValues().map(r => r.map(v => v.trim()))
+    .filter(r => /^\d{4}$/.test(r[0]) && r[3])
+    .map(r => ({ year: Number(r[0]), distance: r[1], category: r[2], name: r[3], time: r[4] }));
 }
 function publicRow(r) {
   return {

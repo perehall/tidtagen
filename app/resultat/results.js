@@ -1,4 +1,4 @@
-// The public results page. The address decides the view: #2027-06-09, #cup, #cup-2027, #rekord or empty (latest race).
+// The public results page. The address decides the view: #2027-06-09, #cup, #cup-2027, #km, #rekord or empty (latest race).
 const CACHE_KEY = 'tidtagen-results-v1';
 let data = null;
 
@@ -43,14 +43,23 @@ function raceView(date) {
   return box;
 }
 function cupView(year) {
-  const all = years(data.results), box = el('div', null, el('h2', null, 'Cupställning ' + year));
+  const all = cupYears(data.results), box = el('div', null, el('h2', null, 'Cupställning' + (year ? ' ' + year : '')));
   if (all.length > 1) box.append(el('div', 'pick', ...all.map(y => link(String(y), 'cup-' + y, y === year))));
   const cups = CUP_DISTANCES.map(distance => ({ distance, people: standings(data.results, year, distance) })).filter(c => c.people.length);
   cups.forEach(({ distance, people }) => box.append(el('div', 'dhead', distance),
     table(['Plac', 'Namn', 'Poäng', 'Starter', 'Segrar', 'Tvåa', 'Trea'],
       people.map((p, i) => [i + 1, p.name, p.points, p.starts, p.wins, p.seconds, p.thirds]))));
-  if (!cups.length) box.append(el('p', 'sub', 'Inga cupresultat det här året.'));
+  if (!cups.length) box.append(el('p', 'sub', 'Inga cupresultat ännu.'));
   box.append(el('p', 'hint', 'Sprint och Supersprint har var sin cup. Andra distanser räknas inte. Alla som startar får poäng, även den som bryter. De tre första får extra poäng.'));
+  return box;
+}
+function championsView() {
+  const box = el('div', null, el('h2', null, 'Klubbmästare'));
+  championYears(data.champions).forEach(({ year, rows }) => {
+    const categories = rows.some(c => c.category); // the column is left out when nobody has a class
+    box.append(el('div', 'dhead', String(year)), table(['Distans', 'Namn', ...(categories ? ['Klass'] : []), 'Tid'],
+      rows.map(c => [c.distance, c.name, ...(categories ? [c.category] : []), c.time])));
+  });
   return box;
 }
 function recordsView() {
@@ -68,12 +77,14 @@ function recordsView() {
 
 function render() {
   if (!data) return;
-  const hash = location.hash.slice(1), dates = raceDates(data.results), all = years(data.results);
-  const view = hash === 'rekord' ? 'records' : /^cup/.test(hash) ? 'cup' : 'race';
+  const hash = location.hash.slice(1), dates = raceDates(data.results), all = cupYears(data.results);
+  const champions = (data.champions || []).length > 0; // missing in answers from an older script
+  const view = hash === 'rekord' ? 'records' : hash === 'km' && champions ? 'champions' : /^cup/.test(hash) ? 'cup' : 'race';
   document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.view === view));
+  $('kmlink').hidden = !champions;
   if (!dates.length) { $('content').replaceChildren(el('p', 'sub', 'Inga resultat ännu. De visas här efter första tävlingen.')); return; }
   const year = Number(hash.slice(4));
-  $('content').replaceChildren(view === 'records' ? recordsView()
+  $('content').replaceChildren(view === 'records' ? recordsView() : view === 'champions' ? championsView()
     : view === 'cup' ? cupView(all.includes(year) ? year : all[0])
       : raceView(dates.includes(hash) ? hash : dates[0]));
 }

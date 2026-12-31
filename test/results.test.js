@@ -21,6 +21,13 @@ assert.deepStrictEqual(L.race(results, '2027-06-09')[0].rows.map(r => r.name), [
 const cup = distance => L.standings(results, 2027, distance).map(p => [p.name, p.points, p.starts, p.wins, p.seconds]);
 assert.deepStrictEqual(cup('Sprint'), [['Bo', 25, 2, 1, 1], ['Anna', 13, 1, 1, 0], ['Eva', 10, 1, 0, 0]]);
 assert.deepStrictEqual(cup('Supersprint'), [['<b>Cia</b>', 13, 1, 1, 0], ['Anna', 12, 1, 0, 1]], 'points from Sprint are not included');
+assert.deepStrictEqual(L.cupYears(results), [2027, 2026], 'a year with only Olympisk has no cup');
+const champions = [
+  { year: 2026, distance: 'Olympisk', category: '', name: 'Dan', time: '2:17:00' },
+  { year: 2027, distance: 'Olympisk', category: 'Dam', name: 'Eva', time: '' },
+  { year: 2027, distance: 'Sprint', category: 'Herr', name: '<b>Bo</b>', time: '0:29:30' },
+];
+assert.deepStrictEqual(L.championYears(champions).map(y => [y.year, y.rows.map(c => c.distance)]), [[2027, ['Sprint', 'Olympisk']], [2026, ['Olympisk']]]);
 const rec = L.records(results, 'Sprint');
 assert.deepStrictEqual(rec.total.map(b => [b.name, b.time, b.date]), [['Anna', '0:29:30', '2026-06-10'], ['bo', '0:29:30', '2027-06-16']], 'one row per person, the older of equal times first');
 assert.deepStrictEqual(rec.legs[1].best.map(b => [b.name, b.time, b.withTransition]), [['bo', '0:14:00', false], ['Anna', '0:14:30', true]]);
@@ -47,7 +54,11 @@ const offline = async () => { throw new TypeError('Failed to fetch'); };
   assert.deepStrictEqual(heads(), ['Sprint'], 'a distance without results is left out');
   w.location.hash = '#cup-2025';
   await sleep(50);
-  assert.match($('content').textContent, /Inga cupresultat/);
+  assert.match(d.querySelector('h2').textContent, /Cupställning 2027/, 'a year without a cup shows the latest one');
+  assert.strictEqual($('kmlink').hidden, true, 'an older script sends no champions');
+  w.location.hash = '#km';
+  await sleep(50);
+  assert.match(d.querySelector('h2').textContent, /16 juni 2027/);
   w.location.hash = '#rekord';
   await sleep(50);
   assert.match($('content').textContent, /0:14:30 \*/);
@@ -58,6 +69,15 @@ const offline = async () => { throw new TypeError('Failed to fetch'); };
   await sleep(50);
   assert.match(d.querySelector('h2').textContent, /9 juni 2027/, 'a direct link shows that race');
   assert.match($('status').textContent, /senast hämtade/);
+  w.close();
+
+  ({ w, d, $ } = open('#km', async () => ({ json: async () => ({ ok: true, results, champions }) })));
+  await sleep(50);
+  assert.strictEqual($('kmlink').hidden, false);
+  assert.ok($('kmlink').classList.contains('on'));
+  assert.deepStrictEqual([...d.querySelectorAll('.dhead')].map(e => e.textContent), ['2027', '2026']);
+  assert.deepStrictEqual([...d.querySelectorAll('.tbl')].map(t => t.querySelectorAll('th').length), [4, 3], 'the class column only when used');
+  assert.ok(!d.querySelector('#content b'));
   w.close();
 
   ({ w, d, $ } = open('', offline));

@@ -43,6 +43,9 @@ Sidan ligger på appens adress följt av `resultat/` och visar tävlingar, cupst
 
 Sidan är öppen för alla. Berätta för deltagarna att namn och tider publiceras, och töm raderna för den som inte vill vara med. Sökmotorer ombeds att inte visa sidan.
 
+### Klubbmästare
+Lägg till en flik som heter Klubbmästare med rubrikerna År, Distans, Klass, Namn och Tid på första raden, och en rad per mästare. Klass får vara tom. Då visas KM på resultatsidan. Olympisk distans är bara KM och räknas inte i cupen.
+
 ## Rätta resultat
 Styrelsen rättar direkt i fliken Resultat, och sidan visar ändringen vid nästa omladdning.
 - Ändras en totaltid eller status räknas Plac och poäng om av sig själva. Delsträckorna räknas inte om.
