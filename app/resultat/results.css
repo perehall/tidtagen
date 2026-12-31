@@ -1,17 +1,32 @@
-/* Only what differs from the app. Colours, tables, chips and the podium come from ../style.css. */
-header.top{position:static;display:block;max-width:760px;margin:0 auto;border:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding-bottom:4px}
-main{max-width:760px;padding-bottom:48px}
-.club{margin:8px 0 0;color:var(--acc);font-weight:700;font-size:14px}
-h1{margin:0 0 14px;font-size:28px;line-height:1.15;letter-spacing:-.02em;text-wrap:balance}
-h2{margin-top:18px}
-h2::first-letter{text-transform:uppercase}
+/* Only what differs from the app. Tables, chips and the podium come from ../style.css. */
+/* Colours and fonts follow the club's website (the slk project), which only has a light theme. */
+@font-face{font-family:'Barlow Condensed';font-style:italic;font-weight:800;font-display:swap;src:url(fonts/barlow-condensed-latin-800-italic.woff2) format('woff2')}
+@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(fonts/barlow-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(fonts/barlow-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:Barlow;font-weight:700;font-display:swap;src:url(fonts/barlow-latin-700-normal.woff2) format('woff2')}
+:root{color-scheme:light;--bg:#eef2ee;--fg:#0a2428;--card:#fff;--muted:#4b6265;--line:#d3dcd8;--acc:#ff6a2b;--deep:#0a2428;--sea:#2b6f6c;--side:max(16px,calc(50% - 380px))}
+body{font-family:Barlow,Arial,sans-serif;font-size:17px;line-height:1.4}
+h1,h2,.dhead,.pbar{font-family:'Barlow Condensed','Arial Narrow',Arial,sans-serif;font-style:italic;font-weight:800;text-transform:uppercase;letter-spacing:0;line-height:1}
+header.top{position:static;display:block;border:0;background:var(--deep);color:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;padding:calc(14px + env(safe-area-inset-top)) var(--side) 22px}
+main{max-width:none;padding:20px var(--side) 48px}
+.club{display:inline-flex;align-items:center;gap:12px;color:#fff;text-decoration:none;font-weight:700;font-size:19px;line-height:1.2}
+.club img{display:block}
+.club small{display:block;font-size:15px;font-weight:400;text-decoration:underline}
+h1{margin:20px 0 18px;font-size:clamp(38px,9vw,60px);text-wrap:balance}
+h2{margin:22px 0 10px;font-size:34px}
+.dhead{margin:22px 0 4px;font-size:26px}
 nav,.pick{display:flex;flex-wrap:wrap;gap:8px}
 .pick{margin:0 0 12px}
-a.chip{display:inline-flex;align-items:center;min-height:44px;padding:3px 16px;border:1px solid var(--line);background:var(--card);color:var(--fg);text-decoration:none;font-weight:600}
-a.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
-@media (prefers-color-scheme:dark){a.chip.on{color:#0e1419}}
-a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.tbl{font-size:14px}
+a.chip{display:inline-flex;align-items:center;min-height:44px;padding:3px 16px;border:1px solid var(--line);border-radius:0;background:var(--card);color:var(--fg);font-size:16px;text-decoration:none;font-weight:600}
+nav a.chip{border-color:#fff;background:none;color:#fff}
+a.chip.on{background:var(--acc);border-color:var(--acc);color:var(--deep)}
+a:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.hint,.sub{font-size:15px}
+.podium{margin:14px 0}
+.pbar{border-radius:0;font-size:34px;padding-top:10px}
+.p1 .pbar{background:var(--acc);color:var(--deep)}.p2 .pbar{background:var(--sea);color:#fff}.p3 .pbar{background:var(--deep);color:#fff}
+.tbl{border-radius:0;font-size:15px}
+.tbl th{font-size:14px}
 .tbl th,.tbl td{padding:9px 8px}
 .tbl th:nth-child(3),.tbl td:nth-child(3){border-right:0}
 .tbl td:nth-child(2){font-weight:600;white-space:normal;min-width:96px}
