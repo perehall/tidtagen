@@ -83,10 +83,13 @@ for r in range(2, N+1):
         ws[f'{tc}{r}'] = f'=IF($D{r}="","",IF(ISNUMBER({sc}{r}),{sc}{r},IFERROR((VALUE(LEFT({sc}{r},FIND(":",{sc}{r})-1))*3600+VALUE(MID({sc}{r},FIND(":",{sc}{r})+1,2))*60+VALUE(RIGHT({sc}{r},2)))/86400,"")))'
         ws[f'{tc}{r}'].number_format = TIME
     ws[f'M{r}'] = f'=IF($D{r}="","",Regler!$B$4+IF($K{r}="Mål",IF($C{r}=1,Regler!$B$5,IF($C{r}=2,Regler!$B$6,IF($C{r}=3,Regler!$B$7,0))),0))'
-    ws[f'N{r}'] = (f'=IF(OR($D{r}="",$L{r}<>{Yc}),"",IF(COUNTIFS($D$2:$D{r},$D{r},$L$2:$L{r},$L{r})=1,'
-                   f'SUMIFS($M$2:$M${N},$D$2:$D${N},$D{r},$L$2:$L${N},$L{r})'
-                   f'+COUNTIFS($D$2:$D${N},$D{r},$L$2:$L${N},$L{r},$C$2:$C${N},1,$K$2:$K${N},"Mål")/100'
-                   f'+COUNTIFS($D$2:$D${N},$D{r},$L$2:$L${N},$L{r})/10000-ROW()/10000000,""))')
+    # The cup counts one distance at a time. Olympisk is only the club championship.
+    mine = f'$D$2:$D${N},$D{r},$L$2:$L${N},$L{r},$B$2:$B${N},$B{r}'
+    ws[f'N{r}'] = (f'=IF(OR($D{r}="",$L{r}<>{Yc},$B{r}<>{Dc},$B{r}="Olympisk"),"",'
+                   f'IF(COUNTIFS($D$2:$D{r},$D{r},$L$2:$L{r},$L{r},$B$2:$B{r},$B{r})=1,'
+                   f'SUMIFS($M$2:$M${N},{mine})'
+                   f'+COUNTIFS({mine},$C$2:$C${N},1,$K$2:$K${N},"Mål")/100'
+                   f'+COUNTIFS({mine})/10000-ROW()/10000000,""))')
     ws[f'O{r}'] = fast('T', r); ws[f'P{r}'] = fast('U', r); ws[f'Q{r}'] = fast('V', r); ws[f'R{r}'] = fast('W', r)
     ws[f'S{r}'] = fast('T', r, with_year=False)
     for col in 'LMNOPQRSTUVW':
@@ -137,7 +140,7 @@ tp['A4'] = 'Distans'; tp['B4'] = 'Supersprint'
 for a in ('A3','A4'): tp[a].font = bold
 for b in ('B3','B4'):
     tp[b].fill = inp_fill; tp[b].font = Font(name=F, size=11, bold=True, color='0000FF'); tp[b].alignment = Alignment(horizontal='center')
-tp['C3'] = '← välj år'; tp['C4'] = '← välj distans (gäller listorna nedanför cupställningen)'
+tp['C3'] = '← välj år'; tp['C4'] = '← välj distans (gäller alla listor)'
 for a in ('C3','C4'): tp[a].font = Font(name=F, size=9, color='595959')
 dv = DataValidation(type='list', formula1='"2027,2028,2029,2030,2031,2032"', allow_blank=False); tp.add_data_validation(dv); dv.add('B3')
 dv2 = DataValidation(type='list', formula1='"Supersprint,Sprint,Olympisk"', allow_blank=False); tp.add_data_validation(dv2); dv2.add('B4')
@@ -151,16 +154,17 @@ def th(row, cols, labels):
 
 R_ = f'$2:${N}'
 def rr(col): return f'Resultat!${col}$2:${col}${N}'
-head('A6', '="Cupställning "&B3')
+head('A6', '=IF(B4="Olympisk","Olympisk räknas inte i cupen","Cupställning "&B4&" "&B3)')
 th(7, 'ABCDEFG', ['Plac','Namn','Starter','Segrar','Andra','Tredje','Poäng'])
 for r in range(8,23):
     k = r-7
+    mine = f'{rr("D")},B{r},{rr("L")},$B$3,{rr("B")},$B$4'
     tp[f'B{r}'] = f'=IFERROR(INDEX({rr("D")},MATCH(LARGE({rr("N")},{k}),{rr("N")},0)),"")'
     tp[f'A{r}'] = f'=IF(B{r}="","",{k})'
-    tp[f'C{r}'] = f'=IF(B{r}="","",COUNTIFS({rr("D")},B{r},{rr("L")},$B$3))'
+    tp[f'C{r}'] = f'=IF(B{r}="","",COUNTIFS({mine}))'
     for col,pl in (('D',1),('E',2),('F',3)):
-        tp[f'{col}{r}'] = f'=IF(B{r}="","",COUNTIFS({rr("D")},B{r},{rr("L")},$B$3,{rr("C")},{pl},{rr("K")},"Mål"))'
-    tp[f'G{r}'] = f'=IF(B{r}="","",SUMIFS({rr("M")},{rr("D")},B{r},{rr("L")},$B$3))'
+        tp[f'{col}{r}'] = f'=IF(B{r}="","",COUNTIFS({mine},{rr("C")},{pl},{rr("K")},"Mål"))'
+    tp[f'G{r}'] = f'=IF(B{r}="","",SUMIFS({rr("M")},{mine}))'
     for col in 'ABCDEFG': tp[f'{col}{r}'].font = base
     tp[f'G{r}'].font = bold
     for col in 'ACDEFG': tp[f'{col}{r}'].alignment = Alignment(horizontal='center')
