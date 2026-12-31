@@ -11,12 +11,16 @@ const results = [
   R('2027-06-09', 'Sprint', null, 'Eva', ['0:04:00', '', '', '', ''], '', 10),
   R('2027-06-16', 'Sprint', 1, 'bo', ['0:04:30', '0:01:00', '0:14:00', '0:00:30', '0:09:30'], '0:29:30', 13),
   R('2027-06-16', 'Supersprint', 1, '<b>Cia</b>', ['0:03:00', '0:01:00', '0:08:00', '0:01:00', '0:05:00'], '0:18:00', 13),
+  R('2027-06-16', 'Supersprint', 2, 'Anna', ['0:03:30', '0:01:00', '0:08:30', '0:01:00', '0:05:00'], '0:19:00', 12),
+  R('2027-06-16', 'Olympisk', 1, 'Dan', ['0:25:00', '0:01:00', '1:05:00', '0:01:00', '0:45:00'], '2:17:00', 13),
+  R('2025-06-11', 'Olympisk', 1, 'Dan', ['0:25:00', '0:01:00', '1:05:00', '0:01:00', '0:45:00'], '2:17:00', 13),
   R('2026-06-10', 'Sprint', 1, 'Anna', ['0:06:00', '', '0:14:30', '', '0:09:00'], '0:29:30', 13),
 ];
-assert.deepStrictEqual(L.raceDates(results), ['2027-06-16', '2027-06-09', '2026-06-10']);
+assert.deepStrictEqual(L.raceDates(results), ['2027-06-16', '2027-06-09', '2026-06-10', '2025-06-11']);
 assert.deepStrictEqual(L.race(results, '2027-06-09')[0].rows.map(r => r.name), ['Anna', 'Bo', 'Eva']);
-assert.deepStrictEqual(L.standings(results, 2027).map(p => [p.name, p.points, p.starts, p.wins, p.seconds]),
-  [['Bo', 25, 2, 1, 1], ['Anna', 13, 1, 1, 0], ['<b>Cia</b>', 13, 1, 1, 0], ['Eva', 10, 1, 0, 0]]);
+const cup = distance => L.standings(results, 2027, distance).map(p => [p.name, p.points, p.starts, p.wins, p.seconds]);
+assert.deepStrictEqual(cup('Sprint'), [['Bo', 25, 2, 1, 1], ['Anna', 13, 1, 1, 0], ['Eva', 10, 1, 0, 0]]);
+assert.deepStrictEqual(cup('Supersprint'), [['<b>Cia</b>', 13, 1, 1, 0], ['Anna', 12, 1, 0, 1]], 'points from Sprint are not included');
 const rec = L.records(results, 'Sprint');
 assert.deepStrictEqual(rec.total.map(b => [b.name, b.time, b.date]), [['Anna', '0:29:30', '2026-06-10'], ['bo', '0:29:30', '2027-06-16']], 'one row per person, the older of equal times first');
 assert.deepStrictEqual(rec.legs[1].best.map(b => [b.name, b.time, b.withTransition]), [['bo', '0:14:00', false], ['Anna', '0:14:30', true]]);
@@ -31,9 +35,19 @@ const offline = async () => { throw new TypeError('Failed to fetch'); };
   assert.strictEqual($('status').hidden, true);
   assert.ok(!d.querySelector('#content b'), 'names are never treated as HTML');
   assert.ok(d.querySelector('meta[name=robots]').content.includes('noindex'));
+  const heads = () => [...d.querySelectorAll('.dhead')].map(e => e.textContent);
+  w.location.hash = '#cup-2027';
+  await sleep(50);
+  assert.deepStrictEqual(heads(), ['Sprint', 'Supersprint'], 'one cup per distance');
+  assert.strictEqual(d.querySelectorAll('.tbl').length, 2);
+  assert.ok(![...d.querySelectorAll('td')].some(e => e.textContent === 'Dan'), 'Olympisk is not part of the cup');
   w.location.hash = '#cup-2026';
   await sleep(50);
   assert.match(d.querySelector('h2').textContent, /Cupställning 2026/);
+  assert.deepStrictEqual(heads(), ['Sprint'], 'a distance without results is left out');
+  w.location.hash = '#cup-2025';
+  await sleep(50);
+  assert.match($('content').textContent, /Inga cupresultat/);
   w.location.hash = '#rekord';
   await sleep(50);
   assert.match($('content').textContent, /0:14:30 \*/);

@@ -39,7 +39,7 @@ Slutar någon, eller försvinner en telefon: ändra värdet på `ACCESS_KEY` und
 Alla som får redigera kalkylarket kan också läsa nyckeln. Ge därför bara läsbehörighet till andra.
 
 ## Publik resultatsida
-Sidan ligger på appens adress följt av `resultat/` och visar tävlingar, cupställning och rekord direkt från kalkylarket. Kalkylarket behöver inte delas. Skriptets adress står i app/resultat/config.js.
+Sidan ligger på appens adress följt av `resultat/` och visar tävlingar, cupställning per distans (Sprint och Supersprint) och rekord direkt från kalkylarket. Kalkylarket behöver inte delas. Skriptets adress står i app/resultat/config.js.
 
 Sidan är öppen för alla. Berätta för deltagarna att namn och tider publiceras, och töm raderna för den som inte vill vara med. Sökmotorer ombeds att inte visa sidan.
 

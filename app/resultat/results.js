@@ -45,9 +45,12 @@ function raceView(date) {
 function cupView(year) {
   const all = years(data.results), box = el('div', null, el('h2', null, 'Cupställning ' + year));
   if (all.length > 1) box.append(el('div', 'pick', ...all.map(y => link(String(y), 'cup-' + y, y === year))));
-  box.append(table(['Plac', 'Namn', 'Poäng', 'Starter', 'Segrar', 'Tvåa', 'Trea'],
-    standings(data.results, year).map((p, i) => [i + 1, p.name, p.points, p.starts, p.wins, p.seconds, p.thirds])),
-  el('p', 'hint', 'Alla som startar får poäng, även den som bryter. De tre första på varje distans får extra poäng.'));
+  const cups = CUP_DISTANCES.map(distance => ({ distance, people: standings(data.results, year, distance) })).filter(c => c.people.length);
+  cups.forEach(({ distance, people }) => box.append(el('div', 'dhead', distance),
+    table(['Plac', 'Namn', 'Poäng', 'Starter', 'Segrar', 'Tvåa', 'Trea'],
+      people.map((p, i) => [i + 1, p.name, p.points, p.starts, p.wins, p.seconds, p.thirds]))));
+  if (!cups.length) box.append(el('p', 'sub', 'Inga cupresultat det här året.'));
+  box.append(el('p', 'hint', 'Sprint och Supersprint har var sin cup. Andra distanser räknas inte. Alla som startar får poäng, även den som bryter. De tre första får extra poäng.'));
   return box;
 }
 function recordsView() {

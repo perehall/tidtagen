@@ -5,6 +5,7 @@ const LEGS = [
   { name: 'Cykel', split: 2, transition: 3 },
   { name: 'Löp', split: 4, transition: null },
 ];
+const CUP_DISTANCES = ['Sprint', 'Supersprint']; // each has its own cup, other distances do not count
 const nameKey = name => name.toLowerCase(); // the spreadsheet does not distinguish case either
 const yearOf = r => Number(r.date.slice(0, 4));
 const unique = list => [...new Set(list)];
@@ -26,10 +27,10 @@ function race(results, date) {
     rows: rows.filter(r => r.distance === distance).sort((a, b) => (a.place || Infinity) - (b.place || Infinity) || 0),
   }));
 }
-// Same order as the spreadsheet: points, wins, starts.
-function standings(results, year) {
+// The cup for one distance, ordered by points, wins, starts.
+function standings(results, year, distance) {
   const people = new Map();
-  results.filter(r => yearOf(r) === year).forEach(r => {
+  results.filter(r => yearOf(r) === year && r.distance === distance).forEach(r => {
     const key = nameKey(r.name);
     if (!people.has(key)) people.set(key, { name: r.name, starts: 0, wins: 0, seconds: 0, thirds: 0, points: 0 });
     const p = people.get(key);
@@ -59,4 +60,4 @@ function records(results, distance) {
   };
 }
 
-if (typeof module !== 'undefined') module.exports = { seconds, raceDates, years, distances, race, standings, records };
+if (typeof module !== 'undefined') module.exports = { CUP_DISTANCES, seconds, raceDates, years, distances, race, standings, records };
