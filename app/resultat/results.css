@@ -32,3 +32,13 @@ a:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
 .tbl td:nth-child(2){font-weight:600;white-space:normal;min-width:96px}
 .tblwrap{margin-bottom:12px}
 .tbl tr:last-child td{border-bottom:0}
+/* ---- One colour per distance ---- */
+.dist-sprint{--dist:var(--acc);--on-dist:var(--deep);--tint:#fff0e9}
+.dist-supersprint{--dist:var(--sea);--on-dist:#fff;--tint:#e6f1ef}
+.dist-olympic{--dist:var(--deep);--on-dist:#fff;--tint:#dfe6e8}
+.dist-other{--dist:var(--muted);--on-dist:#fff;--tint:var(--card)}
+.badge{display:inline-block;padding:3px 12px;background:var(--dist);color:var(--on-dist);clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+td .badge{font-weight:700}
+.dhead .badge{padding:4px 14px}
+tr[class^=dist-]{background:var(--tint)}
+a.chip.on[class*=dist-]{background:var(--dist);border-color:var(--dist);color:var(--on-dist)}

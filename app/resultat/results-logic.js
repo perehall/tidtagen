@@ -6,6 +6,9 @@ const LEGS = [
   { name: 'Löp', split: 4, transition: null },
 ];
 const CUP_DISTANCES = ['Sprint', 'Supersprint']; // each has its own cup, other distances do not count
+// The distances in a fixed order, unknown ones last.
+const DISTANCE_ORDER = [...CUP_DISTANCES, 'Olympisk'];
+const distanceRank = distance => (DISTANCE_ORDER.indexOf(distance) + 1) || DISTANCE_ORDER.length + 1;
 const nameKey = name => name.toLowerCase(); // the spreadsheet does not distinguish case either
 const yearOf = r => Number(r.date.slice(0, 4));
 const unique = list => [...new Set(list)];
@@ -43,10 +46,12 @@ function standings(results, year, distance) {
 const cupYears = results => years(results.filter(r => CUP_DISTANCES.includes(r.distance)));
 // Club champions per year, newest first, with the distances in a fixed order.
 function championYears(champions) {
-  const order = [...CUP_DISTANCES, 'Olympisk'], rank = c => (order.indexOf(c.distance) + 1) || order.length + 1;
   return unique(champions.map(c => c.year)).sort((a, b) => b - a)
-    .map(year => ({ year, rows: champions.filter(c => c.year === year).sort((a, b) => rank(a) - rank(b)) }));
+    .map(year => ({ year, rows: champions.filter(c => c.year === year).sort((a, b) => distanceRank(a.distance) - distanceRank(b.distance)) }));
 }
+// Distances with at least one finisher, for the records view.
+const recordDistances = results => distances(results.filter(r => r.status === 'Mål' && seconds(r.total) != null))
+  .sort((a, b) => distanceRank(a) - distanceRank(b));
 // Best time per person among finishers. Of two equal times the older one counts.
 function bestTimes(results, distance, timeOf, limit) {
   const best = new Map();
@@ -67,4 +72,4 @@ function records(results, distance) {
   };
 }
 
-if (typeof module !== 'undefined') module.exports = { CUP_DISTANCES, seconds, raceDates, years, distances, race, standings, cupYears, championYears, records };
+if (typeof module !== 'undefined') module.exports = { CUP_DISTANCES, seconds, raceDates, years, distances, race, standings, cupYears, championYears, recordDistances, records };

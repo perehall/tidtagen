@@ -1,4 +1,4 @@
-// The public results page. The address decides the view: #2027-06-09, #cup, #cup-2027, #km, #rekord or empty (latest race).
+// The public results page. The address decides the view: #2027-06-09, #cup, #cup-2027, #km, #rekord, #rekord-sprint or empty (latest race).
 const CACHE_KEY = 'tidtagen-results-v1';
 let data = null;
 
@@ -21,9 +21,15 @@ function link(text, hash, on) {
   if (on) a.setAttribute('aria-current', 'page');
   return a;
 }
-function table(head, rows) {
-  const line = (tag, cells) => el('tr', null, ...cells.map(c => el(tag, null, String(c))));
-  return el('div', 'tblwrap', el('table', 'tbl', el('thead', null, line('th', head)), el('tbody', null, ...rows.map(r => line('td', r)))));
+// Every distance has its own colour on the whole page, see results.css. Unknown distances get a neutral one.
+const DISTANCE_CLASS = { Sprint: 'sprint', Supersprint: 'supersprint', Olympisk: 'olympic' };
+const distanceClass = distance => 'dist-' + (DISTANCE_CLASS[distance] || 'other');
+const badge = distance => el('span', 'badge ' + distanceClass(distance), distance);
+const recordHash = distance => 'rekord-' + encodeURIComponent(distance.toLowerCase());
+// A cell is text or an element. rowClass(index) may give a row its own class.
+function table(head, rows, rowClass = () => null) {
+  const line = (tag, cells, cls) => el('tr', cls, ...cells.map(c => el(tag, null, c instanceof Node ? c : String(c))));
+  return el('div', 'tblwrap', el('table', 'tbl', el('thead', null, line('th', head)), el('tbody', null, ...rows.map((r, i) => line('td', r, rowClass(i))))));
 }
 
 // ---- Views
@@ -34,7 +40,7 @@ function raceView(date) {
     const podium = [1, 0, 2].filter(i => finished[i]).map(i => el('div', 'pcol p' + (i + 1),
       el('div', 'pname', finished[i].name), el('div', 'ptime', finished[i].total), el('div', 'pbar', String(finished[i].place))));
     const head = transitions ? ['Sim', 'T1', 'Cykel', 'T2', 'Löp'] : ['Sim+T1', 'Cykel+T2', 'Löp'];
-    box.append(el('div', 'dhead', distance));
+    box.append(el('div', 'dhead', badge(distance)));
     if (podium.length) box.append(el('div', 'podium', ...podium));
     box.append(table(['Plac', 'Namn', 'Totalt', ...head],
       rows.map(r => [r.place || (r.status === 'DNF' ? 'DNF' : ''), r.name, r.total, ...(transitions ? r.splits : [r.splits[0], r.splits[2], r.splits[4]])])));
@@ -46,7 +52,7 @@ function cupView(year) {
   const all = cupYears(data.results), box = el('div', null, el('h2', null, 'Cupställning' + (year ? ' ' + year : '')));
   if (all.length > 1) box.append(el('div', 'pick', ...all.map(y => link(String(y), 'cup-' + y, y === year))));
   const cups = CUP_DISTANCES.map(distance => ({ distance, people: standings(data.results, year, distance) })).filter(c => c.people.length);
-  cups.forEach(({ distance, people }) => box.append(el('div', 'dhead', distance),
+  cups.forEach(({ distance, people }) => box.append(el('div', 'dhead', badge(distance)),
     table(['Plac', 'Namn', 'Poäng', 'Starter', 'Segrar', 'Tvåa', 'Trea'],
       people.map((p, i) => [i + 1, p.name, p.points, p.starts, p.wins, p.seconds, p.thirds]))));
   if (!cups.length) box.append(el('p', 'sub', 'Inga cupresultat ännu.'));
@@ -58,19 +64,23 @@ function championsView() {
   championYears(data.champions).forEach(({ year, rows }) => {
     const categories = rows.some(c => c.category); // the column is left out when nobody has a class
     box.append(el('div', 'dhead', String(year)), table(['Distans', 'Namn', ...(categories ? ['Klass'] : []), 'Tid'],
-      rows.map(c => [c.distance, c.name, ...(categories ? [c.category] : []), c.time])));
+      rows.map(c => [badge(c.distance), c.name, ...(categories ? [c.category] : []), c.time]), i => distanceClass(rows[i].distance)));
   });
   return box;
 }
-function recordsView() {
-  const box = el('div');
-  distances(data.results).forEach(distance => {
-    const r = records(data.results, distance);
-    if (!r.total.length) return;
-    box.append(el('h2', null, distance), table(['Plac', 'Namn', 'Totalt', 'Datum'], r.total.map((b, i) => [i + 1, b.name, b.time, shortDate(b.date)])));
-    r.legs.filter(leg => leg.best.length).forEach(leg => box.append(el('div', 'dhead', leg.name),
-      table(['Plac', 'Namn', 'Tid', 'Datum'], leg.best.map((b, i) => [i + 1, b.name, b.time + (b.withTransition ? ' *' : ''), shortDate(b.date)]))));
-  });
+// One distance at a time, and every heading names it, so that the reader never loses track.
+function recordsView(distance) {
+  const box = el('div', null, el('h2', null, 'Rekord'));
+  if (!distance) { box.append(el('p', 'sub', 'Inga rekord ännu.')); return box; }
+  const r = records(data.results, distance), head = text => el('div', 'dhead', text + ' ', badge(distance));
+  box.append(el('div', 'pick', ...recordDistances(data.results).map(d => {
+    const a = link(d, recordHash(d), d === distance);
+    a.classList.add(distanceClass(d));
+    return a;
+  })),
+    head('Totalt'), table(['Plac', 'Namn', 'Totalt', 'Datum'], r.total.map((b, i) => [i + 1, b.name, b.time, shortDate(b.date)])));
+  r.legs.filter(leg => leg.best.length).forEach(leg => box.append(head(leg.name),
+    table(['Plac', 'Namn', 'Tid', 'Datum'], leg.best.map((b, i) => [i + 1, b.name, b.time + (b.withTransition ? ' *' : ''), shortDate(b.date)]))));
   box.append(el('p', 'hint', 'Bästa tid per person. * Växlingen ingår i tiden.'));
   return box;
 }
@@ -79,12 +89,12 @@ function render() {
   if (!data) return;
   const hash = location.hash.slice(1), dates = raceDates(data.results), all = cupYears(data.results);
   const champions = (data.champions || []).length > 0; // missing in answers from an older script
-  const view = hash === 'rekord' ? 'records' : hash === 'km' && champions ? 'champions' : /^cup/.test(hash) ? 'cup' : 'race';
+  const view = /^rekord/.test(hash) ? 'records' : hash === 'km' && champions ? 'champions' : /^cup/.test(hash) ? 'cup' : 'race';
   document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.view === view));
   $('kmlink').hidden = !champions;
   if (!dates.length) { $('content').replaceChildren(el('p', 'sub', 'Inga resultat ännu. De visas här efter första tävlingen.')); return; }
-  const year = Number(hash.slice(4));
-  $('content').replaceChildren(view === 'records' ? recordsView() : view === 'champions' ? championsView()
+  const year = Number(hash.slice(4)), recorded = recordDistances(data.results);
+  $('content').replaceChildren(view === 'records' ? recordsView(recorded.find(d => recordHash(d) === hash) || recorded[0]) : view === 'champions' ? championsView()
     : view === 'cup' ? cupView(all.includes(year) ? year : all[0])
       : raceView(dates.includes(hash) ? hash : dates[0]));
 }

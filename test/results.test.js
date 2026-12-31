@@ -62,6 +62,15 @@ const offline = async () => { throw new TypeError('Failed to fetch'); };
   w.location.hash = '#rekord';
   await sleep(50);
   assert.match($('content').textContent, /0:14:30 \*/);
+  const picked = () => [...d.querySelectorAll('.pick a')].map(a => a.textContent + (a.classList.contains('on') ? ' on' : ''));
+  const shown = L.recordDistances(results);
+  assert.deepStrictEqual(picked(), shown.map((x, i) => x + (i ? '' : ' on')), 'the first distance is chosen from the start');
+  assert.ok(heads().every(h => h.endsWith(' Sprint')), 'every heading names the distance');
+  w.location.hash = '#rekord-supersprint';
+  await sleep(50);
+  assert.ok(picked().includes('Supersprint on'));
+  assert.ok(heads().length && heads().every(h => h.endsWith(' Supersprint')), 'one distance at a time');
+  assert.ok(d.querySelector('#nav [data-view=records]').classList.contains('on'));
   const cached = JSON.parse(w.localStorage.getItem('tidtagen-results-v1'));
   w.close();
 
@@ -78,6 +87,7 @@ const offline = async () => { throw new TypeError('Failed to fetch'); };
   assert.deepStrictEqual([...d.querySelectorAll('.dhead')].map(e => e.textContent), ['2027', '2026']);
   assert.deepStrictEqual([...d.querySelectorAll('.tbl')].map(t => t.querySelectorAll('th').length), [4, 3], 'the class column only when used');
   assert.ok(!d.querySelector('#content b'));
+  assert.deepStrictEqual([...d.querySelectorAll('tbody tr')].map(r => r.className), ['dist-sprint', 'dist-olympic', 'dist-olympic'], 'a colour per distance');
   w.close();
 
   ({ w, d, $ } = open('', offline));
