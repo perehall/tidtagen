@@ -19,8 +19,8 @@ const g={SpreadsheetApp:{getActive:()=>({getName:()=>'SLK Resultatarkiv',getShee
  LockService:{getScriptLock:()=>({waitLock(){},releaseLock(){}})},
  ContentService:{createTextOutput:t=>({t,setMimeType(){return this}}),MimeType:{JSON:1}}};
 let championSheet=null;
-let key=null;
-const PropertiesService={getScriptProperties:()=>({getProperty:n=>n==='ACCESS_KEY'?key:null})};
+let key=null,member=null;
+const PropertiesService={getScriptProperties:()=>({getProperty:n=>n==='ACCESS_KEY'?key:n==='MEMBER_CODE'?member:null})};
 const f=new Function('PropertiesService','SpreadsheetApp','LockService','ContentService',src+';return{doPost,doGet,onEdit}')(PropertiesService,g.SpreadsheetApp,g.LockService,g.ContentService);
 const post=o=>JSON.parse(f.doPost({postData:{contents:JSON.stringify(o)}}).t);
 const R=(d,dist,pl,n,s,t1,c,t2,l,tot,st)=>[d,dist,pl,n,s,t1,c,t2,l,tot,st];
@@ -96,3 +96,15 @@ grid[3][23]='7';grid[2][23]='7';grid[4][23]='7'; // removing the mark allows the
 assert.strictEqual(post({token:'secret',id:'7',rows:race}).ok,true);
 edit(1,3,'Placering');assert.strictEqual(grid[2][23],'7','editing the heading marks nothing');
 grid[3][0]='9 juni';pub=JSON.parse(f.doGet().t);assert.deepStrictEqual([pub.results.length,pub.unreadable],[2,1]);
+
+// ---- Member code
+const read=code=>post({action:'results',code});
+assert.strictEqual(read('anything').ok,true,'open without a code in the script properties');
+member=' Jogersö27 ';
+for(const answer of[JSON.parse(f.doGet().t),read(),read(''),read(null),read('fel'),read('secret')])
+  assert.deepStrictEqual(answer,{ok:false,codeRequired:true,error:'Medlemskod krävs.'},'nothing is sent without the code');
+assert.strictEqual(read(' jogersÖ27').results.length,2,'capital letters and spaces do not matter');
+assert.match(post({token:'Jogersö27',id:'8',rows:race}).error,/Fel arkivnyckel/,'the member code cannot save');
+assert.strictEqual(post({token:'secret',test:true}).ok,true,'the app is not affected');
+assert.match(JSON.parse(f.doPost({postData:{contents:'{'}}).t).error,/Skriptfel/);
+member='  ';assert.strictEqual(JSON.parse(f.doGet().t).ok,true,'an empty code leaves the page open');

@@ -32,7 +32,7 @@ const rec = L.records(results, 'Sprint');
 assert.deepStrictEqual(rec.total.map(b => [b.name, b.time, b.date]), [['Anna', '0:29:30', '2026-06-10'], ['bo', '0:29:30', '2027-06-16']], 'one row per person, the older of equal times first');
 assert.deepStrictEqual(rec.legs[1].best.map(b => [b.name, b.time, b.withTransition]), [['bo', '0:14:00', false], ['Anna', '0:14:30', true]]);
 
-const open = (hash, fetch, saved) => openApp(saved, { page: 'resultat/index.html', hash, setup(w) { w.fetch = fetch; }, files: { 'config.js': "const RESULTS_URL = 'https://script.example/exec';" } });
+const open = (hash, fetch, saved, code) => openApp(saved, { page: 'resultat/index.html', hash, setup(w) { w.fetch = fetch; if (code) w.localStorage.setItem('tidtagen-member-code-v1', code); }, files: { 'config.js': "const RESULTS_URL = 'https://script.example/exec';" } });
 const online = async () => ({ json: async () => ({ ok: true, unreadable: 0, results }) });
 const offline = async () => { throw new TypeError('Failed to fetch'); };
 (async () => {
@@ -74,7 +74,7 @@ const offline = async () => { throw new TypeError('Failed to fetch'); };
   const cached = JSON.parse(w.localStorage.getItem('tidtagen-results-v1'));
   w.close();
 
-  ({ w, d, $ } = open('#2027-06-09', offline, { 'tidtagen-results-v1': cached }));
+  ({ w, d, $ } = open('#2027-06-09', offline, { 'tidtagen-results-v1': cached }, 'kod'));
   await sleep(50);
   assert.match(d.querySelector('h2').textContent, /9 juni 2027/, 'a direct link shows that race');
   assert.match($('status').textContent, /senast hämtade/);
@@ -98,5 +98,42 @@ const offline = async () => { throw new TypeError('Failed to fetch'); };
   ({ w, d, $ } = open('', async () => ({ json: async () => ({ ok: true, results: [] }) })));
   await sleep(50);
   assert.match($('content').textContent, /Inga resultat ännu/);
+  w.close();
+
+  // ---- Member code
+  const sent = [];
+  let right = 'rätt';
+  const locked = async (url, options) => {
+    assert.strictEqual(url, 'https://script.example/exec', 'the code is never part of the address');
+    const code = options ? JSON.parse(options.body).code : null;
+    sent.push(code);
+    return { json: async () => code === right ? { ok: true, unreadable: 0, results } : { ok: false, codeRequired: true } };
+  };
+  const submit = text => { $('code').value = text; d.querySelector('form').dispatchEvent(new w.Event('submit', { cancelable: true })); return sleep(50); };
+  ({ w, d, $ } = open('#cup', locked, { 'tidtagen-results-v1': cached }));
+  assert.ok(!/Anna/.test($('content').textContent), 'results stored earlier are not shown without a code');
+  await sleep(50);
+  assert.ok($('code') && $('nav').hidden);
+  assert.strictEqual(w.localStorage.getItem('tidtagen-results-v1'), null, 'results stored earlier are removed');
+  assert.strictEqual(d.querySelector('.wrong').textContent, '');
+  await submit('fel');
+  assert.match(d.querySelector('.wrong').textContent, /stämmer inte/);
+  assert.strictEqual(w.localStorage.getItem('tidtagen-member-code-v1'), null);
+  w.fetch = offline;
+  await submit('rätt');
+  assert.match($('status').textContent, /Försök igen/);
+  assert.strictEqual(d.querySelector('form button').disabled, false, 'can be sent again without a reload');
+  w.fetch = locked;
+  await submit(' rätt ');
+  assert.match(d.querySelector('h2').textContent, /Cupställning 2027/, 'the view in the address opens');
+  assert.ok(!$('nav').hidden && $('status').hidden);
+  assert.strictEqual(w.localStorage.getItem('tidtagen-member-code-v1'), 'rätt');
+  assert.deepStrictEqual(sent, [null, 'fel', 'rätt']);
+  w.close();
+
+  right = 'ny';
+  ({ w, d, $ } = open('', locked, { 'tidtagen-results-v1': cached }, 'rätt'));
+  await sleep(50);
+  assert.ok($('code') && !/Anna/.test($('content').textContent), 'a changed code closes the page again');
   w.close();
 })();

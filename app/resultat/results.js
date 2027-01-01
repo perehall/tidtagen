@@ -1,5 +1,6 @@
 // The public results page. The address decides the view: #2027-06-09, #cup, #cup-2027, #km, #rekord, #rekord-sprint or empty (latest race).
 const CACHE_KEY = 'tidtagen-results-v1';
+const CODE_KEY = 'tidtagen-member-code-v1';
 let data = null;
 
 const $ = id => document.getElementById(id);
@@ -104,19 +105,52 @@ function status(text) {
   $('status').textContent = text;
   $('status').hidden = !text;
 }
-async function load() {
+function stored(key) {
+  try { return localStorage.getItem(key); } catch (e) { return null; }
+}
+// The script checks the code and sends no results without it. This form only asks for it.
+function askForCode(wrong) {
+  data = null;
+  try { localStorage.removeItem(CACHE_KEY); localStorage.removeItem(CODE_KEY); } catch (e) { /* nothing stored */ }
+  $('nav').hidden = true;
+  status('');
+  const input = el('input'), button = el('button', 'primary', 'Visa resultaten'), label = el('label', null, 'Medlemskod'), message = el('p', 'wrong', wrong ? 'Koden stämmer inte. Försök igen.' : '');
+  Object.assign(input, { id: 'code', type: 'text', required: true, autocomplete: 'off', autocapitalize: 'none', spellcheck: false });
+  label.htmlFor = 'code';
+  message.setAttribute('role', 'alert');
+  const form = el('form', 'code', el('h2', null, 'För medlemmar'), el('p', null, 'Resultaten visas för klubbens medlemmar. Skriv medlemskoden, så kommer telefonen ihåg den.'),
+    label, el('div', 'coderow', input, button), message, el('p', 'hint', 'Har du ingen kod? Fråga styrelsen.'));
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    if (!input.value.trim()) return;
+    button.disabled = true;
+    load(input.value.trim());
+  });
+  $('content').replaceChildren(form);
+  if (wrong) input.focus();
+}
+async function load(typed) {
   if (!RESULTS_URL) { status('Sidan är inte kopplad till resultatarkivet än.'); return; }
-  try { data = JSON.parse(localStorage.getItem(CACHE_KEY)); } catch (e) { /* no stored results */ }
-  render();
+  const code = typed || stored(CODE_KEY);
+  if (code && !typed) { // without a code nothing stored is shown, since the results may have been closed since then
+    try { data = JSON.parse(stored(CACHE_KEY)); } catch (e) { /* no stored results */ }
+    render();
+  }
+  if (typed) status('Hämtar resultat...');
   try {
-    const answer = await (await fetch(RESULTS_URL)).json();
+    const request = code ? { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'results', code }) } : undefined;
+    const answer = await (await fetch(RESULTS_URL, request)).json();
+    if (answer.codeRequired) { askForCode(!!code); return; }
     if (!answer.ok || !Array.isArray(answer.results)) throw new Error('unexpected answer');
     data = answer;
-    try { localStorage.setItem(CACHE_KEY, JSON.stringify(answer)); } catch (e) { /* works without storage */ }
+    $('nav').hidden = false;
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify(answer)); if (code) localStorage.setItem(CODE_KEY, code); } catch (e) { /* works without storage */ }
     status(answer.unreadable ? answer.unreadable + ' rader i arkivet har ett datum som inte går att läsa och visas inte.' : '');
     render();
   } catch (e) {
-    status(data ? 'Kunde inte hämta nya resultat. Här visas de senast hämtade.' : 'Kunde inte hämta resultaten. Ladda om sidan om en stund.');
+    status(data ? 'Kunde inte hämta nya resultat. Här visas de senast hämtade.' : 'Kunde inte hämta resultaten. ' + (typed ? 'Försök igen om en stund.' : 'Ladda om sidan om en stund.'));
+    const button = document.querySelector('form.code button');
+    if (button) button.disabled = false;
   }
 }
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });

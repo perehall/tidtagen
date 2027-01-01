@@ -15,14 +15,20 @@ const ID_COLUMN = 24;             // column X: which race the row belongs to
 const MAX_ROWS = 200;
 const EDITED = ' rättad';         // added to the race id of rows edited by hand
 
-// Public: everything returned here is shown on the results page.
+// Everything returned here is shown on the results page. A member code is sent with doPost, so that it never ends up in an address.
 function doGet() {
+  return respond(readResults(''));
+}
+// The results are open to everyone when the script property MEMBER_CODE is missing or empty.
+function readResults(code) {
+  const required = memberCode();
+  if (required && normalizeCode(code) !== required) return { ok: false, codeRequired: true, error: 'Medlemskod krävs.' };
   const sheet = SpreadsheetApp.getActive().getSheetByName(SHEET_NAME);
-  if (!sheet) return respond({ ok: false, error: 'Fliken ' + SHEET_NAME + ' saknas i Kalkylen.' });
+  if (!sheet) return { ok: false, error: 'Fliken ' + SHEET_NAME + ' saknas i Kalkylen.' };
   // Display values, because times and dates otherwise arrive as Date objects in the script's time zone.
   const rows = sheet.getRange(FIRST_ROW, 1, LAST_FORMULA_ROW - FIRST_ROW + 1, 13).getDisplayValues().filter(r => r[3].trim());
   const valid = rows.filter(r => /^\d{4}-\d{2}-\d{2}$/.test(r[0]));
-  return respond({ ok: true, service: 'SLK Resultatarkiv', unreadable: rows.length - valid.length, results: valid.map(publicRow), champions: readChampions() });
+  return { ok: true, service: 'SLK Resultatarkiv', unreadable: rows.length - valid.length, results: valid.map(publicRow), champions: readChampions() };
 }
 // The sheet is optional. Rows without a year or a name are skipped.
 function readChampions() {
@@ -76,6 +82,9 @@ function updatePlaces(sheet) {
 }
 
 function doPost(e) {
+  let request = null;
+  try { request = JSON.parse(e.postData.contents); } catch (err) { /* reported below */ }
+  if (request && request.action === 'results') return respond(readResults(request.code)); // reading needs no lock
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(20000);
@@ -132,6 +141,14 @@ function doPost(e) {
 // Read on every request, so a new key takes effect without publishing a new version.
 function accessKey() {
   return (PropertiesService.getScriptProperties().getProperty('ACCESS_KEY') || '').trim();
+}
+
+// Shared by the members. Capital letters and surrounding spaces do not matter, since phones add them.
+function memberCode() {
+  return normalizeCode(PropertiesService.getScriptProperties().getProperty('MEMBER_CODE'));
+}
+function normalizeCode(code) {
+  return String(code == null ? '' : code).trim().toLowerCase();
 }
 
 // [date, distance, place, name, swim, t1, bike, t2, run, total, status]

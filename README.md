@@ -41,7 +41,12 @@ Alla som får redigera kalkylarket kan också läsa nyckeln. Ge därför bara l�
 ## Publik resultatsida
 Sidan ligger på appens adress följt av `resultat/` och visar tävlingar, cupställning per distans (Sprint och Supersprint) och rekord direkt från kalkylarket. Kalkylarket behöver inte delas. Skriptets adress står i app/resultat/config.js.
 
-Sidan är öppen för alla. Berätta för deltagarna att namn och tider publiceras, och töm raderna för den som inte vill vara med. Sökmotorer ombeds att inte visa sidan.
+### Medlemskod
+Resultaten visas bara för den som har medlemskoden så länge skriptegenskapen `MEMBER_CODE` har ett värde. Lägg till eller ändra den under Projektinställningar i Apps Script, på samma ställe som `ACCESS_KEY`. Välj minst 8 tecken. Stora och små bokstäver spelar ingen roll. En ny kod gäller direkt, och då får alla skriva in den igen. Ta bort egenskapen för att öppna sidan för alla. Använd aldrig arkivnyckeln som medlemskod.
+
+Alla medlemmar delar samma kod, så den hindrar utomstående men visar inte vem som har tittat.
+
+Berätta för deltagarna att namn och tider publiceras, och töm raderna för den som inte vill vara med. Sökmotorer ombeds att inte visa sidan.
 
 ### Klubbmästare
 Lägg till en flik som heter Klubbmästare med rubrikerna År, Distans, Klass, Namn och Tid på första raden, och en rad per mästare. Klass får vara tom. Då visas KM på resultatsidan. Olympisk distans är bara KM och räknas inte i cupen.
