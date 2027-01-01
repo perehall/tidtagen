@@ -39,7 +39,7 @@ Slutar någon, eller försvinner en telefon: ändra värdet på `ACCESS_KEY` und
 Alla som får redigera kalkylarket kan också läsa nyckeln. Ge därför bara läsbehörighet till andra.
 
 ## Publik resultatsida
-Sidan ligger på appens adress följt av `resultat/` och visar tävlingar, cupställning per distans (Sprint och Supersprint) och rekord direkt från kalkylarket. Kalkylarket behöver inte delas. Skriptets adress står i app/resultat/config.js.
+Sidan ligger på https://slktriathlon.se/resultat/ och finns i hemsidans projekt (slktriathlon/slktriathlon.github.io, mappen `resultat/`). Ändra den där. Den gamla adressen, appens adress följt av `resultat/`, skickar besökare vidare dit. Sidan visar tävlingar, cupställning per distans (Sprint och Supersprint) och rekord direkt från kalkylarket. Kalkylarket behöver inte delas. Skriptets adress står i `resultat/config.js` i hemsidans projekt.
 
 ### Medlemskod
 Resultaten visas bara för den som har medlemskoden så länge skriptegenskapen `MEMBER_CODE` har ett värde. Lägg till eller ändra den under Projektinställningar i Apps Script, på samma ställe som `ACCESS_KEY`. Välj minst 8 tecken. Stora och små bokstäver spelar ingen roll. En ny kod gäller direkt, och då får alla skriva in den igen. Ta bort egenskapen för att öppna sidan för alla. Använd aldrig arkivnyckeln som medlemskod.
